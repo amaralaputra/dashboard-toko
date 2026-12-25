@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <!-- SheetJS (XLSX) untuk membaca file Excel (.xls / .xlsx) langsung di browser -->
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-  <script src="sync-config.js"></script>
+  <script src="sync_config.js"></script>
   <style>
     :root {
       --bg: #070b14;
@@ -657,7 +657,7 @@
 
     render();
 
-    // Muat data stok terbaru dari Google Sheets (jika sync-config.js sudah diisi URL)
+    // Muat data stok terbaru dari Google Sheets (jika sync_config.js sudah diisi URL)
     if (window.OPS_SYNC && window.OPS_SYNC.isEnabled()) {
       window.OPS_SYNC.load('stock_data').then(result => {
         if (result && result.data && Array.isArray(result.data.items) && result.data.items.length > 0) {
