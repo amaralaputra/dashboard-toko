@@ -10,7 +10,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-  <script src="sync-config.js"></script>
+  <script src="sync_config.js"></script>
   <style>
 
     /* === SELF-CONTAINED UTILITY CSS (Zero Tailwind CDN dependency) === */
@@ -2090,7 +2090,7 @@
       syncFilterOptions();
       applyFilters();
 
-      // Muat data penjualan terbaru dari Google Sheets (jika sync-config.js sudah diisi URL)
+      // Muat data penjualan terbaru dari Google Sheets (jika sync_config.js sudah diisi URL)
       if (window.OPS_SYNC && window.OPS_SYNC.isEnabled()) {
         window.OPS_SYNC.load('sales_data').then(result => {
           if (result && result.data && Array.isArray(result.data.records) && result.data.records.length > 0) {
