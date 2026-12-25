@@ -11,7 +11,7 @@
   <!-- SheetJS (XLSX) untuk membaca file Excel (.xls / .xlsx) langsung di browser -->
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-  <script src="sync-config.js"></script>
+  <script src="sync_config.js"></script>
   <style>
     :root {
       --bg: #070b14;
@@ -809,7 +809,7 @@
     applyTheme();
     render();
 
-    // Muat data stok terbaru dari Google Sheets (jika sync-config.js sudah diisi URL)
+    // Muat data stok terbaru dari Google Sheets (jika sync_config.js sudah diisi URL)
     if (window.OPS_SYNC && window.OPS_SYNC.isEnabled()) {
       document.getElementById('statusText').innerHTML = '⏳ Memuat data stok terbaru dari Google Sheets...';
       window.OPS_SYNC.load('stock_data').then(result => {
