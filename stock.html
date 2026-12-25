@@ -375,7 +375,7 @@
     <!-- Banner Status & Ringkasan Filter Aktif -->
     <div class="glass upload-banner">
       <span id="statusText">Silakan klik <strong>Upload File Excel</strong> di kanan atas untuk memuat data stok harian.</span>
-      <span id="filterSummary"><strong>Filter aktif:</strong> Semua • Sellable</span>
+      <span id="filterSummary"><strong>Filter aktif:</strong> Semua • ATS</span>
     </div>
 
     <!-- Kartu KPI Interaktif -->
@@ -385,7 +385,7 @@
     <section class="glass controls">
       <input type="text" class="search-box" id="searchInput" placeholder="Cari tipe, SKU, kapasitas, atau warna (contoh: 17 pro max, m5, 256gb)..." />
       <div class="pill-group" id="typeFilter">
-        <button class="pill active" data-type="SELLABLE">Sellable (0)</button>
+        <button class="pill active" data-type="ATS">ATS (0)</button>
         <button class="pill" data-type="DEMO">Demo (0)</button>
         <button class="pill" data-type="ALL">Semua (0)</button>
       </div>
@@ -420,7 +420,7 @@
         <div>
           <div class="detail-badges">
             <span class="cat-tag" id="modalCategory">iPhone</span>
-            <span class="badge badge-sell" id="modalStatus">SELLABLE</span>
+            <span class="badge badge-sell" id="modalStatus">ATS</span>
           </div>
           <h2 class="detail-title" id="modalTitle">Nama Produk</h2>
         </div>
@@ -465,7 +465,7 @@
     const CATEGORIES = ['Semua', 'iPhone', 'iPad', 'MacBook', 'Apple Watch', 'AirPods'];
     let allItems = [];
     let selectedCategory = 'Semua';
-    let selectedType = 'SELLABLE';
+    let selectedType = 'ATS';
     let currentFiltered = [];
     let activeSku = '';
     let storeNameGlobal = 'Digimap Store';
@@ -473,12 +473,12 @@
     // Format angka ke mata uang Rupiah
     const formatRp = (n) => n > 0 ? 'Rp ' + Number(n).toLocaleString('id-ID') : 'Rp 0';
 
-    // Perbarui jumlah unit pada tombol pill Sellable / Demo / Semua
+    // Perbarui jumlah unit pada tombol pill ATS / Demo / Semua
     function updateTypePills() {
-      const sellTotal = allItems.filter(i => i.type === 'SELLABLE').reduce((a, b) => a + b.qty, 0);
+      const sellTotal = allItems.filter(i => i.type === 'ATS').reduce((a, b) => a + b.qty, 0);
       const demoTotal = allItems.filter(i => i.type === 'DEMO').reduce((a, b) => a + b.qty, 0);
       const pills = document.querySelectorAll('#typeFilter .pill');
-      pills[0].textContent = `Sellable (${sellTotal})`;
+      pills[0].textContent = `ATS (${sellTotal})`;
       pills[1].textContent = `Demo (${demoTotal})`;
       pills[2].textContent = `Semua (${sellTotal + demoTotal})`;
     }
@@ -490,10 +490,10 @@
 
       CATEGORIES.forEach((cat) => {
         const filteredByCat = cat === 'Semua' ? allItems : allItems.filter(i => i.category === cat);
-        const sell = filteredByCat.filter(i => i.type === 'SELLABLE').reduce((a, b) => a + b.qty, 0);
+        const sell = filteredByCat.filter(i => i.type === 'ATS').reduce((a, b) => a + b.qty, 0);
         const demo = filteredByCat.filter(i => i.type === 'DEMO').reduce((a, b) => a + b.qty, 0);
-        const count = selectedType === 'SELLABLE' ? sell : selectedType === 'DEMO' ? demo : sell + demo;
-        const subText = `Sellable: ${sell} • Demo: ${demo}`;
+        const count = selectedType === 'ATS' ? sell : selectedType === 'DEMO' ? demo : sell + demo;
+        const subText = `ATS: ${sell} • Demo: ${demo}`;
 
         const card = document.createElement('div');
         card.className = `glass kpi-card ${selectedCategory === cat ? 'active' : ''}`;
@@ -516,7 +516,7 @@
       document.getElementById('modalCategory').textContent = item.category;
       const statusEl = document.getElementById('modalStatus');
       statusEl.textContent = item.type;
-      statusEl.className = `badge ${item.type === 'SELLABLE' ? 'badge-sell' : 'badge-demo'}`;
+      statusEl.className = `badge ${item.type === 'ATS' ? 'badge-sell' : 'badge-demo'}`;
       document.getElementById('modalTitle').textContent = item.name;
       document.getElementById('modalSku').textContent = item.sku || '-';
       document.getElementById('modalQty').textContent = `${item.qty} unit`;
@@ -578,7 +578,7 @@
           <td><strong>${i.category}</strong></td>
           <td>${i.name}</td>
           <td class="sku">${i.sku}</td>
-          <td><span class="badge ${i.type === 'SELLABLE' ? 'badge-sell' : 'badge-demo'}">${i.type}</span></td>
+          <td><span class="badge ${i.type === 'ATS' ? 'badge-sell' : 'badge-demo'}">${i.type}</span></td>
           <td class="num">${formatRp(i.price)}</td>
           <td class="num"><strong>${i.qty}</strong></td>
         </tr>
@@ -595,7 +595,7 @@
       updateTypePills();
       renderKPIs();
       renderTable();
-      const labelType = selectedType === 'ALL' ? 'Semua (Sellable + Demo)' : selectedType === 'SELLABLE' ? 'Sellable' : 'Demo';
+      const labelType = selectedType === 'ALL' ? 'Semua (ATS + Demo)' : selectedType === 'ATS' ? 'ATS' : 'Demo';
       document.getElementById('filterSummary').innerHTML = `<strong>Filter aktif:</strong> ${selectedCategory} • ${labelType}`;
     }
 
@@ -678,14 +678,14 @@
             let type = null;
 
             if (catRaw === 'DEVICES' || catRaw === 'DEMO') {
-              type = catRaw === 'DEVICES' ? 'SELLABLE' : 'DEMO';
+              type = catRaw === 'DEVICES' ? 'ATS' : 'DEMO';
               if (subRaw === 'PHONE') category = 'iPhone';
               else if (subRaw === 'TABLETS') category = 'iPad';
               else if (subRaw === 'LAPTOPS') category = 'MacBook';
               else if (subRaw === 'WATCH') category = 'Apple Watch';
             } else if (catRaw === 'ACCESSORIES' && subRaw === 'EARPHONES' && prodRaw.toUpperCase().includes('AIRPODS')) {
               category = 'AirPods';
-              type = 'SELLABLE';
+              type = 'ATS';
             }
 
             if (!category) continue;
@@ -742,7 +742,7 @@
     // Pencarian cepat
     document.getElementById('searchInput').addEventListener('input', renderTable);
 
-    // Filter pill Sellable / Demo / Semua
+    // Filter pill ATS / Demo / Semua
     document.getElementById('typeFilter').addEventListener('click', (e) => {
       if (!e.target.classList.contains('pill')) return;
       document.querySelectorAll('#typeFilter .pill').forEach(p => p.classList.remove('active'));
