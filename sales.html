@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SalesGlass — Dashboard Penjualan Liquid Glass</title>
+  <title>Sales Dashboard — Dashboard Penjualan Liquid Glass</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -514,7 +514,7 @@
         </div>
         <div class="min-w-0">
           <div class="flex items-center gap-2">
-            <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">SalesGlass</h1>
+            <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">Sales Dashboard</h1>
             <span id="datasetBadge" class="hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium glass-pill">
               <span id="datasetDot" class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
               <span id="datasetName">Belum ada file</span>
@@ -913,7 +913,7 @@
     </section>
 
     <footer class="text-center text-[11px] text-muted py-2">
-      SalesGlass · Diproses 100% lokal di browser. Unggah file Excel baru kapan saja untuk memperbarui data harian.
+      Sales Dashboard · Diproses 100% lokal di browser. Unggah file Excel baru kapan saja untuk memperbarui data harian.
     </footer>
   </div>
 
@@ -1125,7 +1125,7 @@
 
     function setThemeMode(mode) {
       state.themeMode = mode;
-      try { localStorage.setItem('salesglass-theme', mode); } catch (e) {}
+      try { localStorage.setItem('Sales Dashboard-theme', mode); } catch (e) {}
       applyTheme();
     }
 
@@ -1931,7 +1931,7 @@
       }
 
       try {
-        const saved = localStorage.getItem('salesglass-theme');
+        const saved = localStorage.getItem('Sales Dashboard-theme');
         if (saved === 'auto' || saved === 'light' || saved === 'dark') state.themeMode = saved;
       } catch (e) {}
       applyTheme();
