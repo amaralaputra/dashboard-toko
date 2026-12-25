@@ -9,6 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <!-- SheetJS (XLSX) untuk membaca file Excel (.xls / .xlsx) langsung di browser -->
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="sync_config.js"></script>
   <style>
@@ -254,6 +255,86 @@
     .detail-val.accent { color: var(--accent); font-size: 1.25rem; }
 
     .detail-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 8px; }
+
+    /* Segmented Theme Switcher (Auto / Terang / Gelap — seragam dengan SalesGlass & BNPL) */
+    .theme-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 4px;
+      border-radius: 9999px;
+      border: 1px solid var(--glass-border);
+      background: var(--glass);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+    .theme-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      border-radius: 9999px;
+      border: 0;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.22s ease;
+    }
+    .theme-btn:hover { color: var(--text); }
+    .theme-btn.active {
+      background: #ffffff;
+      color: #0f172a;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.16);
+    }
+    [data-theme="light"] .theme-btn.active {
+      background: #0f172a;
+      color: #ffffff;
+    }
+    .theme-btn svg { width: 12px; height: 12px; }
+    @media (max-width: 767px) {
+      .theme-label { display: none; }
+    }
+
+    /* Toast Notification (Indikator Sinkronisasi Google Sheets) */
+    .toast-container {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 1200;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .toast {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: 16px;
+      background: var(--modal-bg);
+      backdrop-filter: blur(22px) saturate(180%);
+      -webkit-backdrop-filter: blur(22px) saturate(180%);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.28);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      pointer-events: auto;
+      animation: toastIn 0.25s ease;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    .toast-dot { width: 8px; height: 8px; border-radius: 9999px; flex-shrink: 0; }
+    .toast-dot.info { background: #0ea5e9; }
+    .toast-dot.success { background: #10b981; }
+    .toast-dot.error { background: #f43f5e; }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
   </style>
 </head>
 <body>
@@ -274,7 +355,20 @@
       <div class="header-actions">
         <label class="btn btn-primary" for="excelInput">📂 Upload File Excel (.xls / .xlsx)</label>
         <input type="file" id="excelInput" accept=".xls,.xlsx" />
-        <button class="btn" id="themeToggle">☀️ Mode Terang</button>
+        <div class="theme-group" role="group" aria-label="Pengaturan Tema">
+          <button type="button" data-theme-mode="auto" class="theme-btn" title="Otomatis mengikuti sistem">
+            <i data-lucide="monitor"></i>
+            <span class="theme-label">Auto</span>
+          </button>
+          <button type="button" data-theme-mode="light" class="theme-btn" title="Tema Terang">
+            <i data-lucide="sun"></i>
+            <span class="theme-label">Terang</span>
+          </button>
+          <button type="button" data-theme-mode="dark" class="theme-btn" title="Tema Gelap">
+            <i data-lucide="moon"></i>
+            <span class="theme-label">Gelap</span>
+          </button>
+        </div>
       </div>
     </header>
 
@@ -362,6 +456,9 @@
       </div>
     </div>
   </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="toast-container"></div>
 
   <script>
     // Kategori yang didukung dan state aplikasi (kosong saat pertama dibuka)
@@ -613,6 +710,9 @@
             `✅ Berhasil memuat <strong>${file.name}</strong> — <strong>${allItems.length}</strong> varian unik. <strong>Klik baris mana saja</strong> untuk detail.`;
           render();
           if (window.OPS_SYNC && window.OPS_SYNC.isEnabled()) {
+            document.getElementById('statusText').innerHTML =
+              `⏳ Menyimpan data stok ke Google Sheets... (<strong>${file.name}</strong>)`;
+            showToast('Menyimpan data stok ke Google Sheets...', 'info');
             window.OPS_SYNC.save('stock_data', {
               storeName: storeNameGlobal,
               metaText: metaText,
@@ -622,6 +722,11 @@
               if (res && res.ok) {
                 document.getElementById('statusText').innerHTML =
                   `✅ Tersinkron ke Google Sheets: <strong>${file.name}</strong> — <strong>${allItems.length}</strong> varian unik.`;
+                showToast('Data stok tersinkron ke Google Sheets!', 'success');
+              } else if (!res || !res.skipped) {
+                document.getElementById('statusText').innerHTML =
+                  `⚠️ Data tampil lokal, tetapi <strong>gagal menyimpan ke Google Sheets</strong>. Coba upload ulang atau cek koneksi.`;
+                showToast('Gagal menyimpan ke Google Sheets', 'error');
               }
             });
           }
@@ -646,15 +751,62 @@
       render();
     });
 
-    // Toggle Mode Terang / Gelap
-    const themeBtn = document.getElementById('themeToggle');
-    themeBtn.addEventListener('click', () => {
-      const html = document.documentElement;
-      const isDark = html.getAttribute('data-theme') === 'dark';
-      html.setAttribute('data-theme', isDark ? 'light' : 'dark');
-      themeBtn.textContent = isDark ? '🌙 Mode Gelap' : '☀️ Mode Terang';
+    // Toast Notification
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      if (!container) return;
+      const el = document.createElement('div');
+      el.className = 'toast';
+      const dot = document.createElement('span');
+      dot.className = `toast-dot ${type}`;
+      const text = document.createElement('span');
+      text.textContent = msg;
+      el.appendChild(dot);
+      el.appendChild(text);
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(6px)';
+        setTimeout(() => el.remove(), 260);
+      }, 3000);
+    }
+
+    // Engine Tema Auto / Terang / Gelap (sinkron dengan SalesGlass & BNPL)
+    let themeMode = 'auto';
+    const systemDarkQuery = window.matchMedia('(prefers-color-scheme: dark)');
+
+    function applyTheme() {
+      const dark = themeMode === 'dark' || (themeMode === 'auto' && systemDarkQuery.matches);
+      document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+      document.querySelectorAll('[data-theme-mode]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.themeMode === themeMode);
+      });
+    }
+
+    function setThemeMode(mode) {
+      themeMode = mode;
+      try { localStorage.setItem('salesglass-theme', mode); } catch (e) {}
+      applyTheme();
+    }
+
+    try {
+      const savedTheme = localStorage.getItem('salesglass-theme');
+      if (savedTheme === 'auto' || savedTheme === 'light' || savedTheme === 'dark') {
+        themeMode = savedTheme;
+      }
+    } catch (e) {}
+
+    document.querySelectorAll('[data-theme-mode]').forEach(btn => {
+      btn.addEventListener('click', () => setThemeMode(btn.dataset.themeMode));
+    });
+    systemDarkQuery.addEventListener('change', () => {
+      if (themeMode === 'auto') applyTheme();
     });
 
+    if (typeof lucide !== 'undefined' && lucide.createIcons) {
+      try { lucide.createIcons(); } catch (e) {}
+    }
+    applyTheme();
     render();
 
     // Muat data stok terbaru dari Google Sheets (jika sync_config.js sudah diisi URL)
@@ -670,6 +822,7 @@
           document.getElementById('statusText').innerHTML =
             `☁️ Data stok terbaru dari Google Sheets: <strong>${result.data.fileName || 'laporan'}</strong> (${allItems.length} varian)${tgl ? ' • ' + tgl : ''}.`;
           render();
+          showToast(`Data stok tersinkron (${allItems.length} varian)`, 'success');
         }
       });
     }
