@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Apple Stock Dashboard</title>
+  <!-- Font Inter untuk tipografi modern dan rapi -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- SheetJS (XLSX) untuk membaca file Excel (.xls / .xlsx) langsung di browser -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="sync-config.js"></script>
+  <style>
+    :root {
+      --bg: #070b14;
+      --text: #f3f6ff;
+      --text-muted: #9aa7c7;
+      --glass: rgba(255, 255, 255, 0.06);
+      --glass-strong: rgba(255, 255, 255, 0.12);
+      --glass-border: rgba(255, 255, 255, 0.16);
+      --shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --badge-sell: rgba(34, 197, 94, 0.18);
+      --badge-sell-text: #4ade80;
+      --badge-demo: rgba(251, 146, 60, 0.18);
+      --badge-demo-text: #fb923c;
+      --row-hover: rgba(56, 189, 248, 0.1);
+      --orb-1: #2563eb;
+      --orb-2: #7c3aed;
+      --orb-3: #0ea5e9;
+      --modal-bg: rgba(15, 23, 42, 0.78);
+    }
+
+    [data-theme="light"] {
+      --bg: #eef4ff;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --glass: rgba(255, 255, 255, 0.58);
+      --glass-strong: rgba(255, 255, 255, 0.86);
+      --glass-border: rgba(255, 255, 255, 0.92);
+      --shadow: 0 16px 40px rgba(15, 23, 42, 0.1);
+      --accent: #0284c7;
+      --accent-2: #4f46e5;
+      --badge-sell: rgba(22, 163, 74, 0.14);
+      --badge-sell-text: #15803d;
+      --badge-demo: rgba(234, 88, 12, 0.14);
+      --badge-demo-text: #c2410c;
+      --row-hover: rgba(2, 132, 199, 0.09);
+      --orb-1: #93c5fd;
+      --orb-2: #c4b5fd;
+      --orb-3: #67e8f9;
+      --modal-bg: rgba(255, 255, 255, 0.88);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+      transition: background 0.35s ease, color 0.35s ease;
+      padding: 20px 16px 48px;
+    }
+
+    /* Animasi Orb Ambient Liquid Glass */
+    .bg-orbs {
+      position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none;
+    }
+    .orb {
+      position: absolute; border-radius: 50%; filter: blur(95px); opacity: 0.42;
+      animation: float 16s ease-in-out infinite alternate;
+    }
+    .orb-1 { width: 420px; height: 420px; background: var(--orb-1); top: -100px; left: -100px; }
+    .orb-2 { width: 380px; height: 380px; background: var(--orb-2); bottom: -80px; right: -80px; animation-delay: -5s; }
+    .orb-3 { width: 300px; height: 300px; background: var(--orb-3); top: 40%; left: 45%; opacity: 0.25; animation-delay: -9s; }
+    @keyframes float {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(40px, 30px) scale(1.1); }
+    }
+
+    .container { max-width: 1180px; margin: 0 auto; width: 100%; }
+
+    .glass {
+      background: var(--glass);
+      backdrop-filter: blur(22px) saturate(160%);
+      -webkit-backdrop-filter: blur(22px) saturate(160%);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--shadow);
+      border-radius: 22px;
+    }
+
+    /* Header */
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 16px; padding: 20px 24px; margin-bottom: 18px;
+    }
+    .brand h1 { font-size: 1.35rem; font-weight: 700; letter-spacing: -0.02em; }
+    .brand p { font-size: 0.85rem; color: var(--text-muted); margin-top: 4px; }
+    .header-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 10px 16px; border-radius: 14px; font-size: 0.85rem; font-weight: 600;
+      border: 1px solid var(--glass-border); background: var(--glass-strong);
+      color: var(--text); cursor: pointer; transition: all 0.2s ease;
+    }
+    .btn:hover { transform: translateY(-1px); border-color: var(--accent); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff; border-color: transparent;
+    }
+    input[type="file"] { display: none; }
+
+    /* Banner Status & Filter */
+    .upload-banner {
+      padding: 14px 20px; margin-bottom: 18px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+      font-size: 0.86rem; color: var(--text-muted);
+    }
+    .upload-banner strong { color: var(--text); }
+
+    /* Grid Kartu KPI */
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      gap: 14px; margin-bottom: 18px;
+    }
+    .kpi-card {
+      padding: 18px 20px; cursor: pointer; transition: all 0.22s ease;
+      position: relative; overflow: hidden;
+    }
+    .kpi-card:hover { transform: translateY(-3px); border-color: var(--accent); }
+    .kpi-card.active {
+      background: var(--glass-strong);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent), var(--shadow);
+    }
+    .kpi-label { font-size: 0.82rem; color: var(--text-muted); font-weight: 500; }
+    .kpi-value { font-size: 2rem; font-weight: 700; margin: 6px 0 2px; letter-spacing: -0.03em; }
+    .kpi-sub { font-size: 0.78rem; color: var(--text-muted); }
+
+    /* Kontrol Pencarian & Filter Pill */
+    .controls {
+      display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
+      justify-content: space-between; padding: 16px 20px; margin-bottom: 18px;
+    }
+    .search-box {
+      flex: 1; min-width: 220px;
+      padding: 11px 16px; border-radius: 14px; border: 1px solid var(--glass-border);
+      background: var(--glass-strong); color: var(--text); font-size: 0.9rem; outline: none;
+    }
+    .search-box:focus { border-color: var(--accent); }
+    .search-box::placeholder { color: var(--text-muted); }
+
+    .pill-group { display: flex; gap: 6px; flex-wrap: wrap; }
+    .pill {
+      padding: 8px 14px; border-radius: 999px; font-size: 0.82rem; font-weight: 600;
+      border: 1px solid var(--glass-border); background: transparent;
+      color: var(--text-muted); cursor: pointer; transition: all 0.2s;
+    }
+    .pill:hover { color: var(--text); }
+    .pill.active {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff; border-color: transparent;
+    }
+
+    /* Tabel Stok */
+    .table-wrap { overflow-x: auto; padding: 6px 0; }
+    table { width: 100%; border-collapse: collapse; min-width: 680px; }
+    thead th {
+      text-align: left; font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.06em;
+      color: var(--text-muted); padding: 14px 18px; border-bottom: 1px solid var(--glass-border);
+    }
+    thead th.num, tbody td.num { text-align: right; }
+    tbody tr.data-row {
+      cursor: pointer;
+      transition: background 0.16s, transform 0.12s;
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+    }
+    [data-theme="light"] tbody tr.data-row { border-bottom: 1px solid rgba(15,23,42,0.06); }
+    tbody tr.data-row:hover { background: var(--row-hover); }
+    tbody td { padding: 13px 18px; font-size: 0.88rem; }
+    .sku { font-family: ui-monospace, SFMono-Regular, monospace; font-size: 0.8rem; color: var(--text-muted); }
+    .badge {
+      display: inline-block; padding: 4px 10px; border-radius: 999px;
+      font-size: 0.72rem; font-weight: 600;
+    }
+    .badge-sell { background: var(--badge-sell); color: var(--badge-sell-text); }
+    .badge-demo { background: var(--badge-demo); color: var(--badge-demo-text); }
+    .empty {
+      text-align: center; padding: 54px 20px; color: var(--text-muted); font-size: 0.95rem; line-height: 1.6;
+    }
+    footer {
+      text-align: center; margin-top: 24px; font-size: 0.78rem; color: var(--text-muted);
+    }
+
+    /* Modal Card Detail Produk (Liquid Glass) */
+    .modal-overlay {
+      position: fixed; inset: 0; z-index: 1000;
+      display: flex; align-items: center; justify-content: center;
+      padding: 20px;
+      background: rgba(2, 6, 23, 0.55);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+    .modal-overlay.open { opacity: 1; pointer-events: auto; }
+
+    .detail-card {
+      width: 100%; max-width: 500px;
+      background: var(--modal-bg);
+      backdrop-filter: blur(28px) saturate(180%);
+      -webkit-backdrop-filter: blur(28px) saturate(180%);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 28px 64px rgba(0, 0, 0, 0.5);
+      border-radius: 26px;
+      padding: 24px;
+      transform: translateY(18px) scale(0.96);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .modal-overlay.open .detail-card { transform: translateY(0) scale(1); }
+
+    .detail-header {
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
+      margin-bottom: 18px;
+    }
+    .detail-badges { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+    .cat-tag {
+      padding: 4px 10px; border-radius: 999px; font-size: 0.72rem; font-weight: 600;
+      background: rgba(56, 189, 248, 0.16); color: var(--accent);
+    }
+    .detail-title { font-size: 1.2rem; font-weight: 700; line-height: 1.35; letter-spacing: -0.02em; }
+    .close-btn {
+      width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0;
+      border: 1px solid var(--glass-border); background: var(--glass-strong);
+      color: var(--text); font-size: 1.1rem; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
+      transition: all 0.18s ease;
+    }
+    .close-btn:hover { border-color: var(--accent); transform: rotate(90deg); }
+
+    .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+    .detail-item {
+      padding: 13px 15px; border-radius: 16px;
+      background: var(--glass); border: 1px solid var(--glass-border);
+    }
+    .detail-item.full { grid-column: 1 / -1; }
+    .detail-key { font-size: 0.73rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); margin-bottom: 4px; }
+    .detail-val { font-size: 1rem; font-weight: 700; word-break: break-word; }
+    .detail-val.mono { font-family: ui-monospace, SFMono-Regular, monospace; font-size: 0.92rem; }
+    .detail-val.accent { color: var(--accent); font-size: 1.25rem; }
+
+    .detail-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <!-- Latar belakang Orb Ambient Liquid Glass -->
+  <div class="bg-orbs">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <div class="container">
+    <!-- Header Utama -->
+    <header class="glass">
+      <div class="brand">
+        <h1>Apple Stock Dashboard</h1>
+        <p id="storeMeta">Belum ada file diunggah • Upload laporan stok Excel untuk memulai</p>
+      </div>
+      <div class="header-actions">
+        <label class="btn btn-primary" for="excelInput">📂 Upload File Excel (.xls / .xlsx)</label>
+        <input type="file" id="excelInput" accept=".xls,.xlsx" />
+        <button class="btn" id="themeToggle">☀️ Mode Terang</button>
+      </div>
+    </header>
+
+    <!-- Banner Status & Ringkasan Filter Aktif -->
+    <div class="glass upload-banner">
+      <span id="statusText">Silakan klik <strong>Upload File Excel</strong> di kanan atas untuk memuat data stok harian.</span>
+      <span id="filterSummary"><strong>Filter aktif:</strong> Semua • Sellable</span>
+    </div>
+
+    <!-- Kartu KPI Interaktif -->
+    <section class="kpi-grid" id="kpiGrid"></section>
+
+    <!-- Pencarian Cepat & Filter Status -->
+    <section class="glass controls">
+      <input type="text" class="search-box" id="searchInput" placeholder="Cari tipe, SKU, kapasitas, atau warna (contoh: 17 pro max, m5, 256gb)..." />
+      <div class="pill-group" id="typeFilter">
+        <button class="pill active" data-type="SELLABLE">Sellable (0)</button>
+        <button class="pill" data-type="DEMO">Demo (0)</button>
+        <button class="pill" data-type="ALL">Semua (0)</button>
+      </div>
+    </section>
+
+    <!-- Tabel Daftar Produk -->
+    <section class="glass table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Kategori</th>
+            <th>Tipe / Nama Produk</th>
+            <th>SKU</th>
+            <th>Status</th>
+            <th class="num">Harga Satuan</th>
+            <th class="num">Qty</th>
+          </tr>
+        </thead>
+        <tbody id="stockBody"></tbody>
+      </table>
+    </section>
+
+    <footer>
+      Data difilter otomatis hanya untuk brand APPLE: iPhone (PHONE), iPad (TABLETS), MacBook (LAPTOPS), Apple Watch (WATCH), dan AirPods (EARPHONES).
+    </footer>
+  </div>
+
+  <!-- Modal Card Detail Produk -->
+  <div class="modal-overlay" id="detailModal" aria-hidden="true">
+    <div class="detail-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="detail-header">
+        <div>
+          <div class="detail-badges">
+            <span class="cat-tag" id="modalCategory">iPhone</span>
+            <span class="badge badge-sell" id="modalStatus">SELLABLE</span>
+          </div>
+          <h2 class="detail-title" id="modalTitle">Nama Produk</h2>
+        </div>
+        <button class="close-btn" id="closeModal" title="Tutup">×</button>
+      </div>
+
+      <div class="detail-grid">
+        <div class="detail-item full">
+          <div class="detail-key">Kode SKU</div>
+          <div class="detail-val mono" id="modalSku">-</div>
+        </div>
+        <div class="detail-item">
+          <div class="detail-key">Stok Tersedia</div>
+          <div class="detail-val accent" id="modalQty">0 unit</div>
+        </div>
+        <div class="detail-item">
+          <div class="detail-key">Harga Satuan</div>
+          <div class="detail-val" id="modalPrice">Rp 0</div>
+        </div>
+        <div class="detail-item full">
+          <div class="detail-key">Total Nilai Stok (Qty × Harga)</div>
+          <div class="detail-val" id="modalTotal">Rp 0</div>
+        </div>
+        <div class="detail-item full">
+          <div class="detail-key">Lokasi Toko</div>
+          <div class="detail-val" id="modalStore" style="font-size: 0.9rem; font-weight: 500;">-</div>
+        </div>
+      </div>
+
+      <div class="detail-actions">
+        <button class="btn" id="copySkuBtn">📋 Salin SKU</button>
+        <button class="btn btn-primary" id="okModalBtn">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Kategori yang didukung dan state aplikasi (kosong saat pertama dibuka)
+    const CATEGORIES = ['Semua', 'iPhone', 'iPad', 'MacBook', 'Apple Watch', 'AirPods'];
+    let allItems = [];
+    let selectedCategory = 'Semua';
+    let selectedType = 'SELLABLE';
+    let currentFiltered = [];
+    let activeSku = '';
+    let storeNameGlobal = 'Digimap Store';
+
+    // Format angka ke mata uang Rupiah
+    const formatRp = (n) => n > 0 ? 'Rp ' + Number(n).toLocaleString('id-ID') : 'Rp 0';
+
+    // Perbarui jumlah unit pada tombol pill Sellable / Demo / Semua
+    function updateTypePills() {
+      const sellTotal = allItems.filter(i => i.type === 'SELLABLE').reduce((a, b) => a + b.qty, 0);
+      const demoTotal = allItems.filter(i => i.type === 'DEMO').reduce((a, b) => a + b.qty, 0);
+      const pills = document.querySelectorAll('#typeFilter .pill');
+      pills[0].textContent = `Sellable (${sellTotal})`;
+      pills[1].textContent = `Demo (${demoTotal})`;
+      pills[2].textContent = `Semua (${sellTotal + demoTotal})`;
+    }
+
+    // Render kartu KPI interaktif untuk setiap kategori
+    function renderKPIs() {
+      const grid = document.getElementById('kpiGrid');
+      grid.innerHTML = '';
+
+      CATEGORIES.forEach((cat) => {
+        const filteredByCat = cat === 'Semua' ? allItems : allItems.filter(i => i.category === cat);
+        const sell = filteredByCat.filter(i => i.type === 'SELLABLE').reduce((a, b) => a + b.qty, 0);
+        const demo = filteredByCat.filter(i => i.type === 'DEMO').reduce((a, b) => a + b.qty, 0);
+        const count = selectedType === 'SELLABLE' ? sell : selectedType === 'DEMO' ? demo : sell + demo;
+        const subText = `Sellable: ${sell} • Demo: ${demo}`;
+
+        const card = document.createElement('div');
+        card.className = `glass kpi-card ${selectedCategory === cat ? 'active' : ''}`;
+        card.innerHTML = `
+          <div class="kpi-label">${cat}</div>
+          <div class="kpi-value">${count}</div>
+          <div class="kpi-sub">${subText}</div>
+        `;
+        card.addEventListener('click', () => {
+          selectedCategory = cat;
+          render();
+        });
+        grid.appendChild(card);
+      });
+    }
+
+    // Buka modal card detail produk
+    function openDetailCard(item) {
+      activeSku = item.sku;
+      document.getElementById('modalCategory').textContent = item.category;
+      const statusEl = document.getElementById('modalStatus');
+      statusEl.textContent = item.type;
+      statusEl.className = `badge ${item.type === 'SELLABLE' ? 'badge-sell' : 'badge-demo'}`;
+      document.getElementById('modalTitle').textContent = item.name;
+      document.getElementById('modalSku').textContent = item.sku || '-';
+      document.getElementById('modalQty').textContent = `${item.qty} unit`;
+      document.getElementById('modalPrice').textContent = formatRp(item.price);
+      document.getElementById('modalTotal').textContent = formatRp(item.price * item.qty);
+      document.getElementById('modalStore').textContent = item.location
+        ? `${storeNameGlobal} (${item.location})`
+        : storeNameGlobal;
+      document.getElementById('copySkuBtn').textContent = '📋 Salin SKU';
+
+      const modal = document.getElementById('detailModal');
+      modal.classList.add('open');
+      modal.setAttribute('aria-hidden', 'false');
+    }
+
+    // Tutup modal card detail produk
+    function closeDetailCard() {
+      const modal = document.getElementById('detailModal');
+      modal.classList.remove('open');
+      modal.setAttribute('aria-hidden', 'true');
+    }
+
+    // Render isi tabel daftar produk
+    function renderTable() {
+      const tbody = document.getElementById('stockBody');
+
+      if (allItems.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="6" class="empty">
+              Belum ada data stok yang dimuat.<br/><br/>
+              Klik tombol <strong>Upload File Excel (.xls / .xlsx)</strong> di pojok kanan atas untuk menampilkan stok <strong>iPhone, iPad, MacBook, Apple Watch, dan AirPods</strong>.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      const query = document.getElementById('searchInput').value.trim().toLowerCase();
+
+      currentFiltered = allItems.filter((item) => {
+        const matchCat = selectedCategory === 'Semua' || item.category === selectedCategory;
+        const matchType = selectedType === 'ALL' || item.type === selectedType;
+        const matchQuery = !query ||
+          item.name.toLowerCase().includes(query) ||
+          item.sku.toLowerCase().includes(query) ||
+          item.category.toLowerCase().includes(query);
+        return matchCat && matchType && matchQuery;
+      });
+
+      if (currentFiltered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="empty">Tidak ada data yang cocok dengan pencarian/filter.</td></tr>`;
+        return;
+      }
+
+      const totalQty = currentFiltered.reduce((sum, i) => sum + i.qty, 0);
+      tbody.innerHTML = currentFiltered.map((i, idx) => `
+        <tr class="data-row" data-idx="${idx}" title="Klik untuk melihat detail produk">
+          <td><strong>${i.category}</strong></td>
+          <td>${i.name}</td>
+          <td class="sku">${i.sku}</td>
+          <td><span class="badge ${i.type === 'SELLABLE' ? 'badge-sell' : 'badge-demo'}">${i.type}</span></td>
+          <td class="num">${formatRp(i.price)}</td>
+          <td class="num"><strong>${i.qty}</strong></td>
+        </tr>
+      `).join('') + `
+        <tr style="background: var(--glass-strong); font-weight: 700;">
+          <td colspan="5">Total Unit Ditampilkan (${currentFiltered.length} varian)</td>
+          <td class="num">${totalQty}</td>
+        </tr>
+      `;
+    }
+
+    // Render ulang keseluruhan tampilan
+    function render() {
+      updateTypePills();
+      renderKPIs();
+      renderTable();
+      const labelType = selectedType === 'ALL' ? 'Semua (Sellable + Demo)' : selectedType === 'SELLABLE' ? 'Sellable' : 'Demo';
+      document.getElementById('filterSummary').innerHTML = `<strong>Filter aktif:</strong> ${selectedCategory} • ${labelType}`;
+    }
+
+    // Klik baris tabel -> buka detail card
+    document.getElementById('stockBody').addEventListener('click', (e) => {
+      const row = e.target.closest('tr.data-row');
+      if (!row) return;
+      const idx = Number(row.dataset.idx);
+      const item = currentFiltered[idx];
+      if (item) openDetailCard(item);
+    });
+
+    // Kontrol modal
+    document.getElementById('closeModal').addEventListener('click', closeDetailCard);
+    document.getElementById('okModalBtn').addEventListener('click', closeDetailCard);
+    document.getElementById('detailModal').addEventListener('click', (e) => {
+      if (e.target.id === 'detailModal') closeDetailCard();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeDetailCard();
+    });
+
+    // Salin SKU menggunakan document.execCommand('copy') agar aman di dalam iframe
+    document.getElementById('copySkuBtn').addEventListener('click', () => {
+      if (!activeSku) return;
+      const tempInput = document.createElement('textarea');
+      tempInput.value = activeSku;
+      tempInput.style.position = 'fixed';
+      tempInput.style.opacity = '0';
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      try {
+        document.execCommand('copy');
+        document.getElementById('copySkuBtn').textContent = '✅ SKU Disalin';
+      } catch {
+        document.getElementById('copySkuBtn').textContent = 'SKU: ' + activeSku;
+      }
+      document.body.removeChild(tempInput);
+    });
+
+    // Parsing file Excel (.xls / .xlsx) langsung di browser
+    document.getElementById('excelInput').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (evt) => {
+        try {
+          const data = new Uint8Array(evt.target.result);
+          const workbook = XLSX.read(data, { type: 'array' });
+          const sheet = workbook.Sheets[workbook.SheetNames[0]];
+          const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+
+          // Baca metadata nama toko & judul laporan dari baris header pertama (indeks 0)
+          if (rows.length > 0 && rows[0][1]) {
+            storeNameGlobal = String(rows[0][1]).trim();
+            const reportTitle = String(rows[0][8] || '').trim();
+            document.getElementById('storeMeta').textContent = reportTitle
+              ? `${storeNameGlobal} • ${reportTitle}`
+              : `${storeNameGlobal} • File: ${file.name}`;
+          } else {
+            document.getElementById('storeMeta').textContent = `File aktif: ${file.name}`;
+          }
+
+          const map = new Map();
+          // Baca data produk mulai dari baris indeks 2
+          for (let i = 2; i < rows.length; i++) {
+            const r = rows[i];
+            const brand = String(r[0] || '').trim().toUpperCase();
+            if (brand !== 'APPLE') continue;
+
+            const catRaw = String(r[2] || '').trim().toUpperCase();
+            const subRaw = String(r[3] || '').trim().toUpperCase();
+            const prodRaw = String(r[4] || '').trim();
+            const price = Number(r[6]) || 0;
+            const qty = Number(r[7]) || 0;
+            const location = String(r[9] || '').trim();
+            if (!prodRaw || qty === 0) continue;
+
+            let category = null;
+            let type = null;
+
+            if (catRaw === 'DEVICES' || catRaw === 'DEMO') {
+              type = catRaw === 'DEVICES' ? 'SELLABLE' : 'DEMO';
+              if (subRaw === 'PHONE') category = 'iPhone';
+              else if (subRaw === 'TABLETS') category = 'iPad';
+              else if (subRaw === 'LAPTOPS') category = 'MacBook';
+              else if (subRaw === 'WATCH') category = 'Apple Watch';
+            } else if (catRaw === 'ACCESSORIES' && subRaw === 'EARPHONES' && prodRaw.toUpperCase().includes('AIRPODS')) {
+              category = 'AirPods';
+              type = 'SELLABLE';
+            }
+
+            if (!category) continue;
+
+            const parts = prodRaw.split(' / ');
+            const sku = parts.length > 1 ? parts[0].trim() : '';
+            const name = parts.length > 1 ? parts.slice(1).join(' / ').trim() : prodRaw;
+
+            const key = `${category}|${type}|${sku}|${name}|${price}`;
+            if (!map.has(key)) {
+              map.set(key, { category, type, sku, name, price, qty: 0, location });
+            }
+            map.get(key).qty += qty;
+          }
+
+          allItems = Array.from(map.values()).sort((a, b) =>
+            CATEGORIES.indexOf(a.category) - CATEGORIES.indexOf(b.category) || a.name.localeCompare(b.name)
+          );
+
+          const metaText = document.getElementById('storeMeta').textContent;
+          document.getElementById('statusText').innerHTML =
+            `✅ Berhasil memuat <strong>${file.name}</strong> — <strong>${allItems.length}</strong> varian unik. <strong>Klik baris mana saja</strong> untuk detail.`;
+          render();
+          if (window.OPS_SYNC && window.OPS_SYNC.isEnabled()) {
+            window.OPS_SYNC.save('stock_data', {
+              storeName: storeNameGlobal,
+              metaText: metaText,
+              fileName: file.name,
+              items: allItems
+            }).then(res => {
+              if (res && res.ok) {
+                document.getElementById('statusText').innerHTML =
+                  `✅ Tersinkron ke Google Sheets: <strong>${file.name}</strong> — <strong>${allItems.length}</strong> varian unik.`;
+              }
+            });
+          }
+        } catch (err) {
+          document.getElementById('statusText').innerHTML =
+            `⚠️ Gagal membaca file Excel. Pastikan format file adalah <strong>.xls</strong> atau <strong>.xlsx</strong> yang valid.`;
+          console.error('Excel parse error:', err);
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    });
+
+    // Pencarian cepat
+    document.getElementById('searchInput').addEventListener('input', renderTable);
+
+    // Filter pill Sellable / Demo / Semua
+    document.getElementById('typeFilter').addEventListener('click', (e) => {
+      if (!e.target.classList.contains('pill')) return;
+      document.querySelectorAll('#typeFilter .pill').forEach(p => p.classList.remove('active'));
+      e.target.classList.add('active');
+      selectedType = e.target.dataset.type;
+      render();
+    });
+
+    // Toggle Mode Terang / Gelap
+    const themeBtn = document.getElementById('themeToggle');
+    themeBtn.addEventListener('click', () => {
+      const html = document.documentElement;
+      const isDark = html.getAttribute('data-theme') === 'dark';
+      html.setAttribute('data-theme', isDark ? 'light' : 'dark');
+      themeBtn.textContent = isDark ? '🌙 Mode Gelap' : '☀️ Mode Terang';
+    });
+
+    render();
+
+    // Muat data stok terbaru dari Google Sheets (jika sync-config.js sudah diisi URL)
+    if (window.OPS_SYNC && window.OPS_SYNC.isEnabled()) {
+      window.OPS_SYNC.load('stock_data').then(result => {
+        if (result && result.data && Array.isArray(result.data.items) && result.data.items.length > 0) {
+          allItems = result.data.items;
+          if (result.data.storeName) storeNameGlobal = result.data.storeName;
+          if (result.data.metaText) {
+            document.getElementById('storeMeta').textContent = result.data.metaText;
+          }
+          const tgl = result.updatedAt ? new Date(result.updatedAt).toLocaleString('id-ID') : '';
+          document.getElementById('statusText').innerHTML =
+            `☁️ Data stok terbaru dari Google Sheets: <strong>${result.data.fileName || 'laporan'}</strong> (${allItems.length} varian)${tgl ? ' • ' + tgl : ''}.`;
+          render();
+        }
+      });
+    }
+  </script>
+</body>
+</html>

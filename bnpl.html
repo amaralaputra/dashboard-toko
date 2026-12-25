@@ -1,0 +1,1846 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BNPL Tracker — Digimap</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="sync-config.js"></script>
+  <style>
+    /* === SELF-CONTAINED UTILITY CSS (Exact SalesGlass System, Zero Tailwind CDN) === */
+    *, *::before, *::after { box-sizing: border-box; }
+    h1, h2, h3, p { margin: 0; }
+    button, input, select { font-family: inherit; color: inherit; }
+    button { background: transparent; border: 0; padding: 0; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 0.9em; }
+
+    /* Display & Layout */
+    .block { display: block; }
+    .hidden { display: none; }
+    .flex { display: flex; }
+    .inline-flex { display: inline-flex; }
+    .grid { display: grid; }
+    .relative { position: relative; }
+    .absolute { position: absolute; }
+    .fixed { position: fixed; }
+    .inset-0 { inset: 0; }
+    .bottom-5 { bottom: 1.25rem; }
+    .right-5 { right: 1.25rem; }
+    .z-10 { z-index: 10; }
+    .z-50 { z-index: 50; }
+    .z-\[60\] { z-index: 60; }
+    .flex-col { flex-direction: column; }
+    .flex-wrap { flex-wrap: wrap; }
+    .flex-1 { flex: 1 1 0%; }
+    .items-start { align-items: flex-start; }
+    .items-center { align-items: center; }
+    .items-end { align-items: flex-end; }
+    .items-baseline { align-items: baseline; }
+    .justify-between { justify-content: space-between; }
+    .justify-center { justify-content: center; }
+    .justify-end { justify-content: flex-end; }
+    .self-start { align-self: flex-start; }
+    .shrink-0 { flex-shrink: 0; }
+    .grid-cols-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+    .grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .gap-0\.5 { gap: 0.125rem; }
+    .gap-1 { gap: 0.25rem; }
+    .gap-1\.5 { gap: 0.375rem; }
+    .gap-2 { gap: 0.5rem; }
+    .gap-3 { gap: 0.75rem; }
+    .gap-4 { gap: 1rem; }
+
+    /* Spacing */
+    .space-y-2 > :not(:first-child) { margin-top: 0.5rem; }
+    .space-y-3 > :not(:first-child) { margin-top: 0.75rem; }
+    .space-y-4 > :not(:first-child) { margin-top: 1rem; }
+    .mx-auto { margin-left: auto; margin-right: auto; }
+    .-mx-4 { margin-left: -1rem; margin-right: -1rem; }
+    .ml-0\.5 { margin-left: 0.125rem; }
+    .mt-0\.5 { margin-top: 0.125rem; }
+    .mt-1 { margin-top: 0.25rem; }
+    .mt-2 { margin-top: 0.5rem; }
+    .mb-1 { margin-bottom: 0.25rem; }
+    .mb-1\.5 { margin-bottom: 0.375rem; }
+    .mb-2 { margin-bottom: 0.5rem; }
+    .mb-3 { margin-bottom: 0.75rem; }
+    .mb-4 { margin-bottom: 1rem; }
+    .p-0\.5 { padding: 0.125rem; }
+    .p-1 { padding: 0.25rem; }
+    .p-1\.5 { padding: 0.375rem; }
+    .p-2\.5 { padding: 0.625rem; }
+    .p-3 { padding: 0.75rem; }
+    .p-4 { padding: 1rem; }
+    .p-5 { padding: 1.25rem; }
+    .px-2 { padding-left: 0.5rem; padding-right: 0.5rem; }
+    .px-2\.5 { padding-left: 0.625rem; padding-right: 0.625rem; }
+    .px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
+    .px-3\.5 { padding-left: 0.875rem; padding-right: 0.875rem; }
+    .px-4 { padding-left: 1rem; padding-right: 1rem; }
+    .px-5 { padding-left: 1.25rem; padding-right: 1.25rem; }
+    .py-0\.5 { padding-top: 0.125rem; padding-bottom: 0.125rem; }
+    .py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+    .py-1\.5 { padding-top: 0.375rem; padding-bottom: 0.375rem; }
+    .py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+    .py-2\.5 { padding-top: 0.625rem; padding-bottom: 0.625rem; }
+    .py-3 { padding-top: 0.75rem; padding-bottom: 0.75rem; }
+    .py-3\.5 { padding-top: 0.875rem; padding-bottom: 0.875rem; }
+    .py-4 { padding-top: 1rem; padding-bottom: 1rem; }
+    .py-10 { padding-top: 2.5rem; padding-bottom: 2.5rem; }
+    .pt-2 { padding-top: 0.5rem; }
+    .pt-3 { padding-top: 0.75rem; }
+    .pb-3 { padding-bottom: 0.75rem; }
+
+    /* Sizing */
+    .w-px { width: 1px; }
+    .w-1\.5 { width: 0.375rem; }
+    .w-2 { width: 0.5rem; }
+    .w-2\.5 { width: 0.625rem; }
+    .w-3 { width: 0.75rem; }
+    .w-3\.5 { width: 0.875rem; }
+    .w-4 { width: 1rem; }
+    .w-5 { width: 1.25rem; }
+    .w-6 { width: 1.5rem; }
+    .w-8 { width: 2rem; }
+    .w-9 { width: 2.25rem; }
+    .w-10 { width: 2.5rem; }
+    .w-12 { width: 3rem; }
+    .w-full { width: 100%; }
+    .h-1\.5 { height: 0.375rem; }
+    .h-2 { height: 0.5rem; }
+    .h-2\.5 { height: 0.625rem; }
+    .h-3 { height: 0.75rem; }
+    .h-3\.5 { height: 0.875rem; }
+    .h-4 { height: 1rem; }
+    .h-5 { height: 1.25rem; }
+    .h-6 { height: 1.5rem; }
+    .h-7 { height: 1.75rem; }
+    .h-8 { height: 2rem; }
+    .h-9 { height: 2.25rem; }
+    .h-10 { height: 2.5rem; }
+    .h-12 { height: 3rem; }
+    .h-64 { height: 16rem; }
+    .h-72 { height: 18rem; }
+    .h-\[38px\] { height: 38px; }
+    .h-\[40px\] { height: 40px; }
+    .h-full { height: 100%; }
+    .min-w-0 { min-width: 0; }
+    .max-w-full { max-width: 100%; }
+    .max-w-lg { max-width: 32rem; }
+    .max-w-\[1440px\] { max-width: 1440px; }
+    .max-h-\[90vh\] { max-height: 90vh; }
+
+    /* Typography */
+    .text-\[10px\] { font-size: 10px; line-height: 1.3; }
+    .text-\[11px\] { font-size: 11px; line-height: 1.35; }
+    .text-xs { font-size: 0.75rem; line-height: 1rem; }
+    .text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+    .text-base { font-size: 1rem; line-height: 1.5rem; }
+    .text-lg { font-size: 1.125rem; line-height: 1.75rem; }
+    .text-xl { font-size: 1.25rem; line-height: 1.75rem; }
+    .font-medium { font-weight: 500; }
+    .font-semibold { font-weight: 600; }
+    .font-bold { font-weight: 700; }
+    .font-extrabold { font-weight: 800; }
+    .font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .tracking-tight { letter-spacing: -0.025em; }
+    .tracking-wider { letter-spacing: 0.05em; }
+    .uppercase { text-transform: uppercase; }
+    .text-left { text-align: left; }
+    .text-center { text-align: center; }
+    .text-right { text-align: right; }
+    .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .whitespace-nowrap { white-space: nowrap; }
+    .select-none { user-select: none; -webkit-user-select: none; }
+
+    /* Colors */
+    .text-white { color: #ffffff; }
+    .text-slate-900 { color: #0f172a; }
+    .text-sky-600 { color: #0284c7; }
+    .text-indigo-600 { color: #4f46e5; }
+    .text-emerald-600 { color: #059669; }
+    .text-rose-500 { color: #f43f5e; }
+    .text-rose-600 { color: #e11d48; }
+    .bg-white { background-color: #ffffff; }
+    .bg-slate-900 { background-color: #0f172a; }
+    .bg-emerald-500 { background-color: #10b981; }
+    .bg-rose-500 { background-color: #f43f5e; }
+    .bg-sky-500 { background-color: #0ea5e9; }
+    .bg-slate-500\/10 { background-color: rgba(100, 116, 139, 0.10); }
+    .bg-slate-500\/15 { background-color: rgba(100, 116, 139, 0.15); }
+    .bg-slate-950\/45 { background-color: rgba(2, 6, 23, 0.45); }
+    .bg-gradient-to-br.from-sky-500.via-indigo-500.to-fuchsia-500 {
+      background-image: linear-gradient(135deg, #0ea5e9 0%, #6366f1 50%, #d946ef 100%);
+    }
+
+    html.dark .dark\:bg-white { background-color: #ffffff; }
+    html.dark .dark\:text-slate-900 { color: #0f172a; }
+    html.dark .dark\:text-emerald-400 { color: #34d399; }
+    html.dark .dark\:text-rose-400 { color: #fb7185; }
+
+    /* Borders & Radius */
+    .border { border-width: 1px; border-style: solid; }
+    .border-t { border-top-width: 1px; border-top-style: solid; }
+    .border-b { border-bottom-width: 1px; border-bottom-style: solid; }
+    .border-dashed { border-style: dashed; }
+    .border-collapse { border-collapse: collapse; }
+    .border-slate-400\/15 { border-color: rgba(148, 163, 184, 0.18); }
+    .rounded-lg { border-radius: 0.5rem; }
+    .rounded-xl { border-radius: 0.75rem; }
+    .rounded-2xl { border-radius: 1rem; }
+    .rounded-3xl { border-radius: 1.5rem; }
+    .rounded-full { border-radius: 9999px; }
+
+    /* Effects & Interaction */
+    .shadow { box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12); }
+    .shadow-lg { box-shadow: 0 10px 20px rgba(15, 23, 42, 0.16); }
+    .shadow-xl { box-shadow: 0 18px 34px rgba(15, 23, 42, 0.22); }
+    .shadow-indigo-500\/25 { box-shadow: 0 10px 22px rgba(99, 102, 241, 0.28); }
+    .backdrop-blur-md { backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+    .opacity-75 { opacity: 0.75; }
+    .opacity-80 { opacity: 0.8; }
+    .disabled\:opacity-40:disabled { opacity: 0.4; cursor: not-allowed; }
+    .overflow-hidden { overflow: hidden; }
+    .overflow-x-auto { overflow-x: auto; }
+    .overflow-y-auto { overflow-y: auto; }
+    .pointer-events-none { pointer-events: none; }
+    .pointer-events-auto { pointer-events: auto; }
+    .cursor-pointer { cursor: pointer; }
+    .transition-all { transition: all 0.22s ease; }
+    .transition-colors { transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease; }
+    .transition-transform { transition: transform 0.22s ease; }
+    .duration-500 { transition-duration: 500ms; }
+
+    /* Responsive Breakpoints */
+    @media (min-width: 640px) {
+      .sm\:block { display: block; }
+      .sm\:inline { display: inline; }
+      .sm\:inline-flex { display: inline-flex; }
+      .sm\:flex-row { flex-direction: row; }
+      .sm\:items-center { align-items: center; }
+      .sm\:self-auto { align-self: auto; }
+      .sm\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .sm\:gap-4 { gap: 1rem; }
+      .sm\:p-5 { padding: 1.25rem; }
+      .sm\:px-5 { padding-left: 1.25rem; padding-right: 1.25rem; }
+      .sm\:px-6 { padding-left: 1.5rem; padding-right: 1.5rem; }
+      .sm\:py-6 { padding-top: 1.5rem; padding-bottom: 1.5rem; }
+      .sm\:space-y-5 > :not(:first-child) { margin-top: 1.25rem; }
+      .sm\:text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+      .sm\:text-base { font-size: 1rem; line-height: 1.5rem; }
+      .sm\:text-lg { font-size: 1.125rem; line-height: 1.75rem; }
+      .sm\:text-xl { font-size: 1.25rem; line-height: 1.75rem; }
+    }
+    @media (min-width: 768px) {
+      .md\:inline { display: inline; }
+      .md\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (min-width: 1024px) {
+      .lg\:flex-row { flex-direction: row; }
+      .lg\:items-center { align-items: center; }
+      .lg\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .lg\:grid-cols-12 { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+      .lg\:col-span-5 { grid-column: span 5 / span 5; }
+      .lg\:col-span-7 { grid-column: span 7 / span 7; }
+      .lg\:px-7 { padding-left: 1.75rem; padding-right: 1.75rem; }
+    }
+    @media (min-width: 1280px) {
+      .xl\:grid-cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    }
+    /* === END SELF-CONTAINED UTILITY CSS === */
+
+    :root {
+      --bg-base: #eef2f9;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --glass-bg: rgba(255, 255, 255, 0.58);
+      --glass-bg-strong: rgba(255, 255, 255, 0.76);
+      --glass-bg-hover: rgba(255, 255, 255, 0.84);
+      --glass-border: rgba(255, 255, 255, 0.72);
+      --glass-border-subtle: rgba(148, 163, 184, 0.22);
+      --glass-shadow: 0 10px 34px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.85), inset 0 -1px 0 rgba(255, 255, 255, 0.25);
+      --pill-bg: rgba(255, 255, 255, 0.52);
+      --pill-active-bg: rgba(15, 23, 42, 0.88);
+      --pill-active-text: #f8fafc;
+      --input-bg: rgba(255, 255, 255, 0.55);
+      --table-stripe: rgba(241, 245, 249, 0.42);
+      --table-hover: rgba(255, 255, 255, 0.72);
+      --orb-1: rgba(56, 189, 248, 0.42);
+      --orb-2: rgba(129, 140, 248, 0.36);
+      --orb-3: rgba(244, 114, 182, 0.28);
+      --orb-4: rgba(52, 211, 153, 0.26);
+      --accent: #2563eb;
+      --accent-soft: rgba(37, 99, 235, 0.12);
+      --accent-text: #1d4ed8;
+
+      --hci: #ef4444;
+      --indodana: #10b981;
+      --kredivo: #8b5cf6;
+      --akulaku: #f59e0b;
+      --spaylater: #f97316;
+    }
+
+    html.dark {
+      --bg-base: #070b14;
+      --text-primary: #f1f5f9;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --glass-bg: rgba(17, 24, 39, 0.52);
+      --glass-bg-strong: rgba(15, 23, 42, 0.78);
+      --glass-bg-hover: rgba(30, 41, 59, 0.66);
+      --glass-border: rgba(255, 255, 255, 0.14);
+      --glass-border-subtle: rgba(148, 163, 184, 0.14);
+      --glass-shadow: 0 12px 40px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 -1px 0 rgba(255, 255, 255, 0.04);
+      --pill-bg: rgba(30, 41, 59, 0.55);
+      --pill-active-bg: rgba(248, 250, 252, 0.92);
+      --pill-active-text: #0f172a;
+      --input-bg: rgba(15, 23, 42, 0.56);
+      --table-stripe: rgba(30, 41, 59, 0.32);
+      --table-hover: rgba(51, 65, 85, 0.42);
+      --orb-1: rgba(14, 165, 233, 0.28);
+      --orb-2: rgba(99, 102, 241, 0.28);
+      --orb-3: rgba(236, 72, 153, 0.19);
+      --orb-4: rgba(16, 185, 129, 0.18);
+      --accent: #60a5fa;
+      --accent-soft: rgba(96, 165, 250, 0.16);
+      --accent-text: #93c5fd;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      transition: background-color 0.45s cubic-bezier(0.22, 1, 0.36, 1), color 0.35s ease;
+      overflow-x: hidden;
+    }
+
+    /* Animated Ambient Liquid Backdrop */
+    .ambient-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+    .orb {
+      position: absolute;
+      border-radius: 9999px;
+      filter: blur(88px);
+      opacity: 0.95;
+      transition: background 0.6s ease;
+      will-change: transform;
+    }
+    .orb-1 { width: 48vw; height: 48vw; min-width: 340px; min-height: 340px; top: -14vw; left: -10vw; background: radial-gradient(circle, var(--orb-1), transparent 68%); animation: float1 22s ease-in-out infinite alternate; }
+    .orb-2 { width: 46vw; height: 46vw; min-width: 320px; min-height: 320px; top: -8vw; right: -12vw; background: radial-gradient(circle, var(--orb-2), transparent 68%); animation: float2 26s ease-in-out infinite alternate; }
+    .orb-3 { width: 44vw; height: 44vw; min-width: 300px; min-height: 300px; bottom: -16vw; left: 18vw; background: radial-gradient(circle, var(--orb-3), transparent 70%); animation: float3 24s ease-in-out infinite alternate; }
+    .orb-4 { width: 38vw; height: 38vw; min-width: 260px; min-height: 260px; bottom: -10vw; right: 2vw; background: radial-gradient(circle, var(--orb-4), transparent 70%); animation: float1 28s ease-in-out infinite alternate-reverse; }
+
+    @keyframes float1 {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(5vw, 4vh) scale(1.08); }
+    }
+    @keyframes float2 {
+      0% { transform: translate(0, 0) scale(1.04); }
+      100% { transform: translate(-6vw, 6vh) scale(0.95); }
+    }
+    @keyframes float3 {
+      0% { transform: translate(0, 0) scale(0.96); }
+      100% { transform: translate(-4vw, -5vh) scale(1.1); }
+    }
+
+    /* Liquid Glass Surfaces */
+    .glass {
+      background: var(--glass-bg);
+      backdrop-filter: blur(26px) saturate(185%);
+      -webkit-backdrop-filter: blur(26px) saturate(185%);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-shadow);
+      transition: background 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .glass-strong {
+      background: var(--glass-bg-strong);
+      backdrop-filter: blur(34px) saturate(200%);
+      -webkit-backdrop-filter: blur(34px) saturate(200%);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-shadow);
+    }
+    .glass-card-hover:hover {
+      transform: translateY(-2px);
+      background: var(--glass-bg-hover);
+    }
+    .glass-input {
+      background: var(--input-bg);
+      border: 1px solid var(--glass-border-subtle);
+      color: var(--text-primary);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      transition: all 0.22s ease;
+    }
+    .glass-input:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+    .glass-pill {
+      background: var(--pill-bg);
+      border: 1px solid var(--glass-border-subtle);
+      color: var(--text-secondary);
+      transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .glass-pill:hover {
+      color: var(--text-primary);
+      border-color: var(--glass-border);
+      transform: translateY(-1px);
+    }
+    .glass-pill.active {
+      background: var(--pill-active-bg);
+      color: var(--pill-active-text);
+      border-color: transparent;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.16);
+    }
+
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .text-muted { color: var(--text-muted); }
+    .text-secondary { color: var(--text-secondary); }
+
+    /* Provider Chips */
+    .prov-chip {
+      background: var(--pill-bg);
+      border: 1.5px solid var(--glass-border-subtle);
+      color: var(--text-secondary);
+      border-radius: 9999px;
+      padding: 0.45rem 0.9rem;
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      cursor: pointer;
+      transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+      user-select: none;
+    }
+    .prov-chip:hover { transform: translateY(-1px); border-color: var(--c); color: var(--text-primary); }
+    .prov-chip.on {
+      background: var(--c);
+      border-color: transparent;
+      color: #fff;
+      box-shadow: 0 6px 16px color-mix(in srgb, var(--c) 38%, transparent);
+    }
+    .prov-chip.on[data-p="Akulaku"] { color: #0f172a; }
+    .prov-chip .dot { width: 8px; height: 8px; border-radius: 9999px; background: var(--c); }
+    .prov-chip.on .dot { background: #fff; }
+    .prov-chip.on[data-p="Akulaku"] .dot { background: #0f172a; }
+
+    /* Primary Gradient Button */
+    .btn-primary {
+      background-image: linear-gradient(135deg, #0ea5e9 0%, #6366f1 55%, #d946ef 100%);
+      color: #ffffff;
+      border-radius: 1rem;
+      padding: 0 1.25rem;
+      height: 40px;
+      font-size: 13px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(99, 102, 241, 0.28);
+      transition: all 0.22s ease;
+    }
+    .btn-primary:hover { transform: translateY(-1px); filter: brightness(1.06); }
+    .btn-primary:active { transform: scale(0.98); }
+    .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+    /* Table */
+    .glass-table tbody tr:nth-child(even) { background: var(--table-stripe); }
+    .glass-table tbody tr:hover { background: var(--table-hover); }
+    .glass-table th { border-bottom: 1px solid var(--glass-border-subtle); }
+    .glass-table td { border-bottom: 1px solid var(--glass-border-subtle); }
+    .glass-table tbody tr:last-child td { border-bottom: 0; }
+
+    /* Donut Flex */
+    .donut-flex { display: flex; align-items: center; gap: 1.25rem; }
+    .donut-canvas-wrap { width: 175px; height: 175px; flex-shrink: 0; position: relative; }
+    @media (max-width: 520px) {
+      .donut-flex { flex-direction: column; }
+      .donut-canvas-wrap { width: 165px; height: 165px; }
+    }
+
+    /* Accordion */
+    .acc-month {
+      border: 1px solid var(--glass-border-subtle);
+      border-radius: 1.25rem;
+      overflow: hidden;
+      background: var(--table-stripe);
+    }
+    .acc-month-header {
+      display: flex; align-items: center; gap: 12px;
+      padding: 13px 16px; cursor: pointer;
+      transition: background 0.16s ease; user-select: none;
+    }
+    .acc-month-header:hover { background: var(--table-hover); }
+    .acc-month-body { display: none; padding: 0 12px 12px; border-top: 1px solid var(--glass-border-subtle); }
+    .acc-month.open .acc-month-body { display: block; }
+    .acc-month.open .acc-month-chev { transform: rotate(180deg); }
+
+    .acc-item { border-bottom: 1px solid var(--glass-border-subtle); }
+    .acc-item:last-child { border-bottom: 0; }
+    .acc-header {
+      display: flex; align-items: center; gap: 10px;
+      padding: 11px 6px; cursor: pointer;
+      transition: background 0.14s ease; user-select: none; border-radius: 0.75rem;
+    }
+    .acc-header:hover { background: var(--table-hover); }
+    .acc-body { display: none; padding: 2px 4px 12px; }
+    .acc-item.open .acc-body { display: block; }
+    .acc-item.open .acc-chevron { transform: rotate(180deg); }
+
+    /* Gap Pill */
+    .gap-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 0.65rem;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.25;
+    }
+    .gap-pill.short {
+      background: rgba(244, 63, 94, 0.13);
+      color: #e11d48;
+      border: 1px solid rgba(244, 63, 94, 0.22);
+    }
+    html.dark .gap-pill.short {
+      background: rgba(244, 63, 94, 0.18);
+      color: #fda4af;
+    }
+    .gap-pill.met {
+      background: rgba(16, 185, 129, 0.14);
+      color: #059669;
+      border: 1px solid rgba(16, 185, 129, 0.25);
+    }
+    html.dark .gap-pill.met {
+      background: rgba(16, 185, 129, 0.18);
+      color: #6ee7b7;
+    }
+
+    /* Export radio option */
+    .opt-card {
+      display: flex; align-items: flex-start; gap: 10px;
+      padding: 11px 13px; border-radius: 1rem;
+      border: 1px solid var(--glass-border-subtle);
+      background: var(--pill-bg); cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .opt-card:hover { background: var(--table-hover); }
+    .opt-card:has(input[type="radio"]:checked) {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+      background: var(--glass-bg-hover);
+    }
+    .opt-card input[type="radio"] { margin-top: 3px; accent-color: var(--accent); }
+
+    /* Subtle scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.55); }
+
+    .view-panel { animation: fadeUp 0.32s cubic-bezier(0.22, 1, 0.36, 1); }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+  <!-- Ambient Liquid Mesh Orbs -->
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+    <div class="orb orb-4"></div>
+  </div>
+
+  <!-- Main Shell -->
+  <div class="relative z-10 max-w-[1440px] mx-auto px-3 sm:px-5 lg:px-7 py-4 sm:py-6 space-y-4 sm:space-y-5">
+
+    <!-- Top Floating Glass Header -->
+    <header class="glass rounded-3xl px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-sky-500 via-indigo-500 to-fuchsia-500 flex items-center justify-center text-white shadow-lg shadow-indigo-500/25 shrink-0">
+          <i data-lucide="wallet" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">BNPL Tracker</h1>
+            <span class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium glass-pill">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+              <span id="headerCountBadge" class="tabular-nums">0 transaksi</span>
+            </span>
+          </div>
+          <p class="text-xs text-muted truncate">Digimap Basuki Rahmat · MZM2M283</p>
+        </div>
+      </div>
+
+      <!-- Actions & Segmented Theme Switcher -->
+      <div class="flex items-center gap-2 flex-wrap">
+        <button id="btnOpenExport" class="glass-pill rounded-full px-3.5 py-2 text-xs font-semibold flex items-center gap-1.5 cursor-pointer">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Ekspor</span>
+        </button>
+
+        <div class="glass-pill rounded-full p-1 flex items-center gap-0.5" role="group" aria-label="Pengaturan Tema">
+          <button data-theme="auto" class="theme-btn rounded-full px-2.5 py-1 text-[11px] font-semibold flex items-center gap-1 transition-all cursor-pointer" title="Otomatis mengikuti sistem">
+            <i data-lucide="monitor" class="w-3 h-3"></i>
+            <span class="hidden md:inline">Auto</span>
+          </button>
+          <button data-theme="light" class="theme-btn rounded-full px-2.5 py-1 text-[11px] font-semibold flex items-center gap-1 transition-all cursor-pointer" title="Tema Terang">
+            <i data-lucide="sun" class="w-3 h-3"></i>
+            <span class="hidden md:inline">Terang</span>
+          </button>
+          <button data-theme="dark" class="theme-btn rounded-full px-2.5 py-1 text-[11px] font-semibold flex items-center gap-1 transition-all cursor-pointer" title="Tema Gelap">
+            <i data-lucide="moon" class="w-3 h-3"></i>
+            <span class="hidden md:inline">Gelap</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Pill Navigation Tabs -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <nav class="glass rounded-full p-1.5 inline-flex items-center gap-1 self-start overflow-x-auto max-w-full" role="tablist">
+        <button data-tab="harian" class="nav-tab glass-pill active rounded-full px-4 py-1.5 text-xs sm:text-sm font-semibold flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
+          <i data-lucide="calendar-days" class="w-4 h-4"></i>
+          <span>Harian</span>
+        </button>
+        <button data-tab="mingguan" class="nav-tab glass-pill rounded-full px-4 py-1.5 text-xs sm:text-sm font-semibold flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
+          <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+          <span>Mingguan</span>
+        </button>
+        <button data-tab="bulanan" class="nav-tab glass-pill rounded-full px-4 py-1.5 text-xs sm:text-sm font-semibold flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
+          <i data-lucide="trending-up" class="w-4 h-4"></i>
+          <span>Bulanan</span>
+        </button>
+      </nav>
+
+      <div class="flex items-center gap-2 self-start sm:self-auto">
+        <button id="btnOpenTarget" class="glass rounded-full px-4 py-2 text-xs font-semibold flex items-center gap-1.5 cursor-pointer hover:opacity-90">
+          <i data-lucide="target" class="w-3.5 h-3.5 text-indigo-600"></i>
+          <span>Atur Target Bulanan</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ══ VIEW 1: HARIAN ══ -->
+    <main id="view-harian" class="view-panel space-y-4 sm:space-y-5">
+
+      <!-- Input Transaksi Card -->
+      <section class="glass rounded-3xl p-4 sm:p-5 space-y-4">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div class="flex items-center gap-2">
+            <h2 class="text-sm sm:text-base font-bold">Input Transaksi BNPL</h2>
+            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider glass-pill">Daily Entry</span>
+          </div>
+          <span class="text-xs text-muted">Data tersimpan otomatis di browser</span>
+        </div>
+
+        <div class="flex flex-wrap items-end gap-4">
+          <div class="flex flex-col gap-1.5">
+            <label class="text-[11px] font-semibold uppercase tracking-wider text-muted">Tanggal</label>
+            <input type="date" id="inp-date" class="glass-input rounded-2xl px-3.5 py-2 text-sm tabular-nums h-[40px]" />
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label class="text-[11px] font-semibold uppercase tracking-wider text-muted">Metode Leasing</label>
+            <div class="flex flex-wrap gap-2" id="prov-chips">
+              <button type="button" class="prov-chip" data-p="HCI" style="--c:var(--hci)" onclick="pickChip(this)"><span class="dot"></span>HCI</button>
+              <button type="button" class="prov-chip" data-p="Indodana" style="--c:var(--indodana)" onclick="pickChip(this)"><span class="dot"></span>Indodana</button>
+              <button type="button" class="prov-chip" data-p="Kredivo" style="--c:var(--kredivo)" onclick="pickChip(this)"><span class="dot"></span>Kredivo</button>
+              <button type="button" class="prov-chip" data-p="Akulaku" style="--c:var(--akulaku)" onclick="pickChip(this)"><span class="dot"></span>Akulaku</button>
+              <button type="button" class="prov-chip" data-p="SPayLater" style="--c:var(--spaylater)" onclick="pickChip(this)"><span class="dot"></span>SPayLater</button>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label class="text-[11px] font-semibold uppercase tracking-wider text-muted">Revenue (Rp)</label>
+            <input type="number" id="inp-rev" placeholder="0" min="0" class="glass-input rounded-2xl px-3.5 py-2 text-sm font-mono tabular-nums h-[40px]" style="width:170px" />
+          </div>
+
+          <button type="button" class="btn-primary" onclick="addEntry()">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>Tambah</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Month Selector Row -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-sm sm:text-base font-bold">Akumulatif &amp; Target Bulan</h2>
+          <p class="text-xs text-muted">Isi target per BNPL untuk melihat kekurangan dalam nominal &amp; persen</p>
+        </div>
+        <select id="kpi-month-sel" onchange="renderHarian()" class="glass-input rounded-full px-4 py-2 text-xs font-semibold cursor-pointer"></select>
+      </div>
+
+      <!-- Summary Target Banner -->
+      <div id="summary-banner-harian"></div>
+
+      <!-- 5 KPI Provider Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3 sm:gap-4" id="kpi-all"></div>
+
+      <!-- Charts Row -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="glass rounded-3xl p-5 lg:col-span-7 flex flex-col">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-sm sm:text-base font-bold">Revenue Harian (30 Hari)</h2>
+              <p class="text-xs text-muted">Akumulasi revenue harian per provider</p>
+            </div>
+          </div>
+          <div class="relative h-64 w-full"><canvas id="c-daily-rev"></canvas></div>
+        </div>
+
+        <div class="glass rounded-3xl p-5 lg:col-span-5 flex flex-col">
+          <div class="mb-3">
+            <h2 class="text-sm sm:text-base font-bold">Share Provider</h2>
+            <p class="text-xs text-muted">Komposisi revenue bulan terpilih</p>
+          </div>
+          <div class="donut-flex flex-1 items-center justify-center">
+            <div class="donut-canvas-wrap"><canvas id="c-donut"></canvas></div>
+            <div class="flex-1 w-full space-y-2" id="donut-leg"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Log Transaksi (2-Level Accordion) -->
+      <section class="glass rounded-3xl p-4 sm:p-5">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-sm sm:text-base font-bold">Log Transaksi</h2>
+            <p class="text-xs text-muted">Klik bulan atau tanggal untuk melihat rincian &amp; menghapus transaksi</p>
+          </div>
+        </div>
+        <div id="tbl-daily" class="space-y-2"></div>
+      </section>
+    </main>
+
+    <!-- ══ VIEW 2: MINGGUAN ══ -->
+    <section id="view-mingguan" class="view-panel hidden space-y-4 sm:space-y-5">
+      <div>
+        <h2 class="text-sm sm:text-base font-bold">KPI Minggu Terakhir</h2>
+        <p class="text-xs text-muted">Perbandingan omzet tiap provider pada minggu aktif terakhir</p>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3 sm:gap-4" id="kpi-wk"></div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="glass rounded-3xl p-5 lg:col-span-7 flex flex-col">
+          <div class="mb-3">
+            <h2 class="text-sm sm:text-base font-bold">Revenue per Minggu</h2>
+            <p class="text-xs text-muted">12 minggu terakhir</p>
+          </div>
+          <div class="relative h-64 w-full"><canvas id="c-wk-bar"></canvas></div>
+        </div>
+        <div class="glass rounded-3xl p-5 lg:col-span-5 flex flex-col">
+          <div class="mb-3">
+            <h2 class="text-sm sm:text-base font-bold">Trend Revenue Mingguan</h2>
+            <p class="text-xs text-muted">Pergerakan tiap BNPL</p>
+          </div>
+          <div class="relative h-64 w-full"><canvas id="c-wk-line"></canvas></div>
+        </div>
+      </div>
+
+      <div class="glass rounded-3xl p-4 sm:p-5">
+        <h2 class="text-sm sm:text-base font-bold mb-3">Rekap Tabel Mingguan</h2>
+        <div class="overflow-x-auto" id="tbl-wk"></div>
+      </div>
+    </section>
+
+    <!-- ══ VIEW 3: BULANAN ══ -->
+    <section id="view-bulanan" class="view-panel hidden space-y-4 sm:space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm sm:text-base font-bold">KPI &amp; Target Bulan Terakhir</h2>
+          <p class="text-xs text-muted">Ringkasan pencapaian &amp; kekurangan target bulan terakhir</p>
+        </div>
+        <button id="btnTargetMo" class="glass-pill rounded-full px-3.5 py-2 text-xs font-semibold flex items-center gap-1.5 cursor-pointer" onclick="openTargetModal(currentLastMo)">
+          <i data-lucide="target" class="w-3.5 h-3.5 text-indigo-600"></i>
+          <span>Atur Target</span>
+        </button>
+      </div>
+
+      <div id="summary-banner-mo"></div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3 sm:gap-4" id="kpi-mo"></div>
+
+      <div class="glass rounded-3xl p-5">
+        <div class="mb-3">
+          <h2 class="text-sm sm:text-base font-bold">Revenue Bulanan per Provider</h2>
+          <p class="text-xs text-muted">Perbandingan performa bulanan seluruh BNPL</p>
+        </div>
+        <div class="relative h-72 w-full"><canvas id="c-mo-bar"></canvas></div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="glass rounded-3xl p-5 lg:col-span-7 flex flex-col">
+          <div class="mb-3">
+            <h2 class="text-sm sm:text-base font-bold">Trend Revenue Bulanan</h2>
+            <p class="text-xs text-muted">Grafik garis pertumbuhan bulanan</p>
+          </div>
+          <div class="relative h-64 w-full"><canvas id="c-mo-line"></canvas></div>
+        </div>
+        <div class="glass rounded-3xl p-5 lg:col-span-5">
+          <h2 class="text-sm sm:text-base font-bold mb-3">Ringkasan Bulanan</h2>
+          <div class="overflow-x-auto" id="tbl-mo"></div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="text-center text-[11px] text-muted py-2">
+      BNPL Tracker · Digimap Basuki Rahmat (MZM2M283) · Liquid Glass Edition
+    </footer>
+  </div>
+
+  <!-- ══ MODAL: TARGET BULANAN ══ -->
+  <div id="target-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/45 backdrop-blur-md">
+    <div class="glass-strong rounded-3xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden view-panel">
+      <div class="px-5 py-4 border-b border-slate-400/15 flex items-center justify-between gap-3">
+        <div>
+          <h3 class="text-base font-bold">Atur Target Bulanan</h3>
+          <p class="text-xs text-muted mt-0.5">Periode: <strong id="tgt-month-label" class="text-secondary"></strong></p>
+        </div>
+        <button class="glass-pill w-9 h-9 rounded-full flex items-center justify-center cursor-pointer" onclick="closeTargetModal()">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-2" id="target-form-grid"></div>
+      <div class="px-5 py-4 border-t border-slate-400/15 flex items-center justify-end gap-2">
+        <button class="glass-pill rounded-2xl px-4 py-2 text-xs font-semibold cursor-pointer h-[40px]" onclick="closeTargetModal()">Batal</button>
+        <button class="btn-primary" onclick="saveTargetModal()">
+          <i data-lucide="check" class="w-4 h-4"></i>
+          <span>Simpan Target</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ MODAL: EKSPOR DATA ══ -->
+  <div id="export-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/45 backdrop-blur-md">
+    <div class="glass-strong rounded-3xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden view-panel">
+      <div class="px-5 py-4 border-b border-slate-400/15 flex items-center justify-between gap-3">
+        <div>
+          <h3 class="text-base font-bold">Ekspor Data</h3>
+          <p class="text-xs text-muted mt-0.5">Unduh laporan lengkap transaksi, target, dan kekurangan</p>
+        </div>
+        <button class="glass-pill w-9 h-9 rounded-full flex items-center justify-center cursor-pointer" onclick="closeExport()">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4">
+        <div class="space-y-2">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-muted">1 · Periode data</div>
+          <label class="opt-card">
+            <input type="radio" name="exp-scope" value="all" checked onchange="updateExportPreview()" />
+            <div class="flex flex-col gap-0.5">
+              <span class="text-sm font-bold">Semua data</span>
+              <span class="text-xs text-muted">Seluruh transaksi yang tersimpan</span>
+            </div>
+          </label>
+          <label class="opt-card">
+            <input type="radio" name="exp-scope" value="month" onchange="updateExportPreview()" />
+            <div class="flex flex-col gap-1.5 flex-1">
+              <span class="text-sm font-bold">Per bulan</span>
+              <select id="exp-month" class="glass-input rounded-xl px-3 py-1.5 text-xs font-semibold self-start" onfocus="pickScope('month')" onchange="pickScope('month')"></select>
+            </div>
+          </label>
+          <label class="opt-card">
+            <input type="radio" name="exp-scope" value="range" onchange="updateExportPreview()" />
+            <div class="flex flex-col gap-1.5 flex-1">
+              <span class="text-sm font-bold">Rentang tanggal</span>
+              <div class="flex flex-wrap items-center gap-2">
+                <input type="date" id="exp-from" class="glass-input rounded-xl px-2.5 py-1.5 text-xs tabular-nums" onfocus="pickScope('range')" onchange="pickScope('range')" />
+                <span class="text-xs text-muted font-semibold">s/d</span>
+                <input type="date" id="exp-to" class="glass-input rounded-xl px-2.5 py-1.5 text-xs tabular-nums" onfocus="pickScope('range')" onchange="pickScope('range')" />
+              </div>
+            </div>
+          </label>
+        </div>
+
+        <div class="space-y-2">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-muted">2 · Format file</div>
+          <label class="opt-card">
+            <input type="radio" name="exp-fmt" value="xlsx" checked />
+            <div class="flex flex-col gap-0.5">
+              <span class="text-sm font-bold">Excel (.xlsx) — lengkap</span>
+              <span class="text-xs text-muted">5 sheet: Ringkasan (dengan Target &amp; Kekurangan), Transaksi, Harian, Mingguan, Bulanan.</span>
+            </div>
+          </label>
+          <label class="opt-card">
+            <input type="radio" name="exp-fmt" value="csv" />
+            <div class="flex flex-col gap-1">
+              <span class="text-sm font-bold">CSV (.csv)</span>
+              <span class="text-xs text-muted flex items-center gap-1.5 flex-wrap">
+                Pemisah kolom:
+                <select id="exp-delim" class="glass-input rounded-lg px-2 py-0.5 text-xs font-semibold">
+                  <option value=";">titik koma ( ; )</option>
+                  <option value=",">koma ( , )</option>
+                </select>
+              </span>
+            </div>
+          </label>
+          <label class="opt-card">
+            <input type="radio" name="exp-fmt" value="json" />
+            <div class="flex flex-col gap-0.5">
+              <span class="text-sm font-bold">JSON backup (.json)</span>
+              <span class="text-xs text-muted">Data mentah transaksi &amp; target untuk cadangan.</span>
+            </div>
+          </label>
+        </div>
+
+        <div id="exp-preview" class="rounded-2xl p-3 text-xs text-muted border border-dashed border-slate-400/15 bg-slate-500/10"></div>
+      </div>
+
+      <div class="px-5 py-4 border-t border-slate-400/15 flex items-center justify-end gap-2">
+        <button class="glass-pill rounded-2xl px-4 py-2 text-xs font-semibold cursor-pointer h-[40px]" onclick="closeExport()">Batal</button>
+        <button class="btn-primary" id="exp-go" onclick="doExport()">
+          <i data-lucide="download" class="w-4 h-4"></i>
+          <span>Unduh</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-[60] flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    // =========================================================================
+    // 1. CONFIG & STORAGE (Keep existing keys!)
+    // =========================================================================
+    const PROVS = ['HCI', 'Indodana', 'Kredivo', 'Akulaku', 'SPayLater'];
+    const C = {
+      HCI: '#ef4444',
+      Indodana: '#10b981',
+      Kredivo: '#8b5cf6',
+      Akulaku: '#f59e0b',
+      SPayLater: '#f97316'
+    };
+    const DAYS_ID = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+
+    let entries = [];
+    try { entries = JSON.parse(localStorage.getItem('bnpl_v3') || '[]'); } catch (e) {}
+    let _syncTimer = null;
+    function scheduleBnplSync() {
+      if (!window.OPS_SYNC || !window.OPS_SYNC.isEnabled()) return;
+      clearTimeout(_syncTimer);
+      _syncTimer = setTimeout(() => {
+        window.OPS_SYNC.save('bnpl_data', { entries, targets }).then(res => {
+          if (res && res.ok) showToast('Tersinkron ke Google Sheets', 'info');
+          else if (!res || !res.skipped) showToast('Gagal sync ke Google Sheets', 'error');
+        });
+      }, 450);
+    }
+
+    function save() {
+      localStorage.setItem('bnpl_v3', JSON.stringify(entries));
+      scheduleBnplSync();
+    }
+
+    let targets = {};
+    try { targets = JSON.parse(localStorage.getItem('bnpl_targets_v1') || '{}'); } catch (e) {}
+    function saveTargets() {
+      localStorage.setItem('bnpl_targets_v1', JSON.stringify(targets));
+      scheduleBnplSync();
+    }
+    function getTarget(mk, p) {
+      return (targets[mk] && Number(targets[mk][p]) > 0) ? Number(targets[mk][p]) : 0;
+    }
+
+    let activeTab = 'harian';
+    let picked = null;
+    let themeMode = 'auto';
+    let currentLastMo = null;
+    let editingTargetMonth = null;
+    const charts = {};
+
+    // =========================================================================
+    // 2. THEME ENGINE (SalesGlass Auto / Light / Dark)
+    // =========================================================================
+    const systemDarkQuery = window.matchMedia('(prefers-color-scheme: dark)');
+
+    function isDarkActive() {
+      if (themeMode === 'dark') return true;
+      if (themeMode === 'light') return false;
+      return systemDarkQuery.matches;
+    }
+
+    function applyTheme() {
+      const dark = isDarkActive();
+      document.documentElement.classList.toggle('dark', dark);
+      document.querySelectorAll('.theme-btn').forEach(btn => {
+        const active = btn.dataset.theme === themeMode;
+        btn.classList.toggle('bg-slate-900', active && !dark);
+        btn.classList.toggle('text-white', active && !dark);
+        btn.classList.toggle('bg-white', active && dark);
+        btn.classList.toggle('text-slate-900', active && dark);
+        btn.classList.toggle('shadow', active);
+        if (!active) {
+          btn.classList.remove('bg-slate-900', 'text-white', 'bg-white', 'text-slate-900', 'shadow');
+        }
+      });
+      renderAll();
+    }
+
+    function setThemeMode(mode) {
+      themeMode = mode;
+      try {
+        localStorage.setItem('salesglass-theme', mode);
+        localStorage.setItem('bnpl_theme', mode === 'dark' ? 'dark' : 'light');
+      } catch (e) {}
+      applyTheme();
+    }
+
+    systemDarkQuery.addEventListener('change', () => {
+      if (themeMode === 'auto') applyTheme();
+    });
+
+    // =========================================================================
+    // 3. FORMATTERS & HELPERS
+    // =========================================================================
+    function fmt(n) { return 'Rp ' + Math.round(n || 0).toLocaleString('id-ID'); }
+    function fmtK(n) {
+      if (!n) return 'Rp 0';
+      if (n >= 1e9) return (n / 1e9).toFixed(2).replace('.', ',') + ' M';
+      if (n >= 1e6) return (n / 1e6).toFixed(1).replace('.', ',') + ' jt';
+      return (n / 1e3).toFixed(0) + ' rb';
+    }
+    function weekKey(d) {
+      const dt = new Date(d);
+      const jan1 = new Date(dt.getFullYear(), 0, 1);
+      const wn = Math.ceil(((dt - jan1) / 86400000 + jan1.getDay() + 1) / 7);
+      return dt.getFullYear() + '-W' + String(wn).padStart(2, '0');
+    }
+    function monthKey(d) { return d.slice(0, 7); }
+    function moLabel(k) {
+      if (!k) return '—';
+      const parts = k.split('-');
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+      return months[parseInt(parts[1], 10) - 1] + ' ' + parts[0];
+    }
+    function dayName(d) { return DAYS_ID[new Date(d + 'T00:00:00').getDay()]; }
+
+    function showToast(msg, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      const dot = type === 'error' ? 'bg-rose-500' : type === 'info' ? 'bg-sky-500' : 'bg-emerald-500';
+      el.className = 'glass-strong rounded-2xl px-4 py-2.5 text-xs font-semibold flex items-center gap-2 shadow-xl pointer-events-auto view-panel';
+      el.innerHTML = `<span class="w-2 h-2 rounded-full ${dot}"></span><span>${msg}</span>`;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(6px)';
+        el.style.transition = 'all 0.25s ease';
+        setTimeout(() => el.remove(), 260);
+      }, 2800);
+    }
+
+    function refreshIcons() {
+      if (typeof lucide !== 'undefined' && lucide.createIcons) {
+        try { lucide.createIcons(); } catch (e) {}
+      }
+    }
+
+    // =========================================================================
+    // 4. TABS & ACTIONS
+    // =========================================================================
+    function switchTab(tab) {
+      activeTab = tab;
+      document.querySelectorAll('.nav-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      ['harian', 'mingguan', 'bulanan'].forEach(id => {
+        document.getElementById('view-' + id).classList.toggle('hidden', id !== tab);
+      });
+      renderAll();
+    }
+
+    function pickChip(el) {
+      document.querySelectorAll('.prov-chip').forEach(c => c.classList.remove('on'));
+      el.classList.add('on');
+      picked = el.dataset.p;
+    }
+
+    function addEntry() {
+      const date = document.getElementById('inp-date').value;
+      const rev = parseFloat(document.getElementById('inp-rev').value) || 0;
+      if (!date) { showToast('Pilih tanggal terlebih dahulu', 'error'); return; }
+      if (!picked) { showToast('Pilih metode leasing', 'error'); return; }
+      if (rev <= 0) { showToast('Masukkan nilai revenue', 'error'); return; }
+      entries.push({ id: Date.now(), date, p: picked, rev });
+      save();
+      document.getElementById('inp-rev').value = '';
+      showToast('Transaksi berhasil ditambahkan!');
+      renderAll();
+    }
+
+    function delEntry(id) {
+      entries = entries.filter(e => e.id !== id);
+      save();
+      showToast('Transaksi dihapus', 'info');
+      renderAll();
+    }
+
+    function toggleAcc(date) {
+      const el = document.getElementById('acc-' + date);
+      if (el) el.classList.toggle('open');
+    }
+    function toggleAccMonth(mk) {
+      const el = document.getElementById('accmo-' + mk);
+      if (el) el.classList.toggle('open');
+    }
+
+    // =========================================================================
+    // 5. TARGET MODAL & INLINE TARGET SAVE
+    // =========================================================================
+    function openTargetModal(mk, focusProv) {
+      if (!mk) {
+        const sel = document.getElementById('kpi-month-sel');
+        mk = (sel && sel.value) ? sel.value : new Date().toISOString().slice(0, 7);
+      }
+      editingTargetMonth = mk;
+      document.getElementById('tgt-month-label').textContent = moLabel(mk);
+      document.getElementById('target-form-grid').innerHTML = PROVS.map(p => {
+        const val = getTarget(mk, p) || '';
+        return `<div class="rounded-2xl p-3 bg-slate-500/10 border border-slate-400/15 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2 font-bold text-sm" style="min-width:110px">
+            <span class="w-2.5 h-2.5 rounded-full" style="background:${C[p]}"></span>
+            <span>${p}</span>
+          </div>
+          <input type="number" id="tgt-inp-${p}" placeholder="0 (tanpa target)" min="0" value="${val}" class="glass-input rounded-xl px-3 py-2 text-sm font-mono tabular-nums text-right flex-1" style="max-width:240px" />
+        </div>`;
+      }).join('');
+      const modal = document.getElementById('target-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      refreshIcons();
+      if (focusProv) {
+        setTimeout(() => {
+          const el = document.getElementById('tgt-inp-' + focusProv);
+          if (el) { el.focus(); el.select(); }
+        }, 60);
+      }
+    }
+
+    function closeTargetModal() {
+      const modal = document.getElementById('target-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function saveTargetModal() {
+      if (!editingTargetMonth) return;
+      if (!targets[editingTargetMonth]) targets[editingTargetMonth] = {};
+      PROVS.forEach(p => {
+        const inp = document.getElementById('tgt-inp-' + p);
+        const v = parseFloat(inp ? inp.value : 0) || 0;
+        if (v > 0) targets[editingTargetMonth][p] = v;
+        else delete targets[editingTargetMonth][p];
+      });
+      saveTargets();
+      closeTargetModal();
+      showToast(`Target ${moLabel(editingTargetMonth)} disimpan!`);
+      renderAll();
+    }
+
+    function saveInlineTarget(mk, p, rawVal) {
+      const v = parseFloat(rawVal) || 0;
+      if (!targets[mk]) targets[mk] = {};
+      if (v > 0) targets[mk][p] = v;
+      else delete targets[mk][p];
+      saveTargets();
+      renderAll();
+    }
+
+    // =========================================================================
+    // 6. UI BUILDERS (KPI Cards & Summary Banner)
+    // =========================================================================
+    function buildSummaryBanner(mk, totalRev) {
+      const totalTgt = PROVS.reduce((s, p) => s + getTarget(mk, p), 0);
+      if (totalTgt <= 0) return '';
+      const pct = (totalRev / totalTgt) * 100;
+      const diff = totalTgt - totalRev;
+      const isMet = totalRev >= totalTgt;
+      const barColor = isMet ? '#10b981' : '#3b82f6';
+      const statusHtml = isMet
+        ? `<span class="gap-pill met">Tercapai! (+${fmt(Math.abs(diff))})</span>`
+        : `<span class="gap-pill short">Kurang ${fmt(diff)} (${(100 - pct).toFixed(1).replace('.', ',')}%)</span>`;
+
+      return `<div class="glass rounded-3xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex flex-wrap items-center gap-4">
+          <div>
+            <div class="text-[10px] font-bold uppercase tracking-wider text-muted">Total Revenue ${moLabel(mk)}</div>
+            <div class="text-lg sm:text-xl font-extrabold tabular-nums mt-0.5">${fmt(totalRev)}</div>
+          </div>
+          <div class="h-8 w-px bg-slate-500/15 hidden sm:block"></div>
+          <div>
+            <div class="text-[10px] font-bold uppercase tracking-wider text-muted">Total Target</div>
+            <div class="text-lg sm:text-xl font-extrabold tabular-nums mt-0.5">${fmt(totalTgt)}</div>
+          </div>
+          <div class="h-8 w-px bg-slate-500/15 hidden sm:block"></div>
+          <div>
+            <div class="text-[10px] font-bold uppercase tracking-wider text-muted mb-1">Status Gabungan</div>
+            ${statusHtml}
+          </div>
+        </div>
+        <div class="flex-1" style="min-width:210px;max-width:340px">
+          <div class="flex justify-between text-xs font-semibold mb-1.5 tabular-nums">
+            <span class="text-muted">Progres Keseluruhan</span>
+            <span>${pct.toFixed(1).replace('.', ',')}%</span>
+          </div>
+          <div class="h-2 rounded-full bg-slate-500/15 overflow-hidden">
+            <div class="h-full rounded-full transition-all duration-500" style="width:${Math.min(pct, 100).toFixed(1)}%;background:${barColor}"></div>
+          </div>
+        </div>
+      </div>`;
+    }
+
+    function buildKpiCard(p, rev, mk, subText) {
+      const tgt = mk ? getTarget(mk, p) : 0;
+      let targetHtml = '';
+
+      if (mk) {
+        if (tgt > 0) {
+          const pct = (rev / tgt) * 100;
+          const barW = Math.min(pct, 100);
+          const diff = tgt - rev;
+          const isMet = rev >= tgt;
+          const gapPill = isMet
+            ? `<span class="gap-pill met w-full justify-center">Tercapai! (+${fmtK(Math.abs(diff))} · ${pct.toFixed(1).replace('.', ',')}%)</span>`
+            : `<span class="gap-pill short w-full justify-center">Kurang ${fmt(diff)} (${(100 - pct).toFixed(1).replace('.', ',')}%)</span>`;
+
+          targetHtml = `<div class="pt-3 mt-1 border-t border-slate-400/15 space-y-2">
+            <div class="flex items-center justify-between text-[11px] font-semibold">
+              <span class="text-muted">Target</span>
+              <span class="font-mono tabular-nums">${fmtK(tgt)}</span>
+            </div>
+            <div class="h-2 rounded-full bg-slate-500/15 overflow-hidden">
+              <div class="h-full rounded-full transition-all duration-500" style="width:${barW.toFixed(1)}%;background:${C[p]}"></div>
+            </div>
+            <div class="flex items-center justify-between text-[11px] font-semibold">
+              <span class="text-muted">Pencapaian</span>
+              <span class="tabular-nums" style="color:${C[p]}">${pct.toFixed(1).replace('.', ',')}%</span>
+            </div>
+            ${gapPill}
+          </div>`;
+        } else {
+          targetHtml = `<div class="pt-3 mt-1 border-t border-slate-400/15">
+            <input type="number" min="0" placeholder="Isi target (Rp)..."
+              class="glass-input w-full rounded-xl px-2.5 py-1.5 text-xs font-mono tabular-nums"
+              onchange="saveInlineTarget('${mk}','${p}',this.value)"
+              onkeydown="if(event.key==='Enter')this.blur()" />
+          </div>`;
+        }
+      }
+
+      const editBtn = mk
+        ? `<button class="glass-pill w-7 h-7 rounded-full flex items-center justify-center cursor-pointer shrink-0" title="Edit target ${p}" onclick="openTargetModal('${mk}','${p}')"><i data-lucide="pencil" class="w-3 h-3"></i></button>`
+        : '';
+
+      return `<div class="glass glass-card-hover rounded-3xl p-5 flex flex-col justify-between gap-2">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${C[p]};box-shadow:0 0 10px ${C[p]}88"></span>
+            <span class="text-xs font-bold uppercase tracking-wider text-muted">${p}</span>
+          </div>
+          ${editBtn}
+        </div>
+        <div>
+          <div class="text-lg sm:text-xl font-extrabold tracking-tight tabular-nums" style="color:${C[p]}">${fmt(rev)}</div>
+          <p class="text-[11px] text-muted mt-0.5">${subText}</p>
+        </div>
+        ${targetHtml}
+      </div>`;
+    }
+
+    // =========================================================================
+    // 7. CHARTS HELPERS
+    // =========================================================================
+    function killChart(id) {
+      if (charts[id]) { charts[id].destroy(); delete charts[id]; }
+    }
+
+    function chartTheme() {
+      const dark = isDarkActive();
+      return {
+        dark,
+        text: dark ? '#cbd5e1' : '#475569',
+        grid: dark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(100, 116, 139, 0.12)',
+        tooltipBg: dark ? 'rgba(15, 23, 42, 0.92)' : 'rgba(255, 255, 255, 0.95)',
+        tooltipText: dark ? '#f8fafc' : '#0f172a'
+      };
+    }
+
+    function baseChartOpts(stacked) {
+      const t = chartTheme();
+      return {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { labels: { color: t.text, font: { size: 11, family: 'Inter', weight: '600' }, boxWidth: 10, padding: 12 } },
+          tooltip: {
+            backgroundColor: t.tooltipBg, titleColor: t.tooltipText, bodyColor: t.tooltipText,
+            borderColor: t.grid, borderWidth: 1, padding: 10, cornerRadius: 12,
+            callbacks: { label: c => ` ${c.dataset.label}: ${fmt(c.raw)}` }
+          }
+        },
+        scales: {
+          x: { stacked, grid: { display: false }, ticks: { color: t.text, font: { size: 10 } } },
+          y: { stacked, grid: { color: t.grid }, ticks: { color: t.text, font: { size: 10 }, callback: v => fmtK(v) } }
+        }
+      };
+    }
+
+    // =========================================================================
+    // 8. RENDER ALL VIEWS
+    // =========================================================================
+    function renderAll() {
+      document.getElementById('headerCountBadge').textContent = `${entries.length} transaksi`;
+      renderHarian();
+      renderWeekly();
+      renderMonthly();
+      refreshIcons();
+    }
+
+    function renderHarian() {
+      const thisMonth = new Date().toISOString().slice(0, 7);
+      const allMonths = [...new Set(entries.map(e => monthKey(e.date)))].sort().reverse();
+      if (!allMonths.includes(thisMonth)) allMonths.unshift(thisMonth);
+
+      const sel = document.getElementById('kpi-month-sel');
+      const prev = sel.value;
+      sel.innerHTML = allMonths.map(m => `<option value="${m}">${moLabel(m)}</option>`).join('');
+      sel.value = (prev && allMonths.includes(prev)) ? prev : thisMonth;
+      const selMonth = sel.value;
+
+      const byP = {};
+      PROVS.forEach(p => byP[p] = 0);
+      entries.forEach(e => { if (monthKey(e.date) === selMonth) byP[e.p] += e.rev; });
+      const total = PROVS.reduce((s, p) => s + byP[p], 0);
+
+      document.getElementById('summary-banner-harian').innerHTML = buildSummaryBanner(selMonth, total);
+      document.getElementById('kpi-all').innerHTML = PROVS.map(p => buildKpiCard(p, byP[p], selMonth, moLabel(selMonth))).join('');
+
+      // Daily stacked bar
+      killChart('daily-rev');
+      const allDates = [...new Set(entries.map(e => e.date))].sort().slice(-30);
+      const byDP = {};
+      entries.forEach(e => {
+        if (!byDP[e.date]) byDP[e.date] = {};
+        byDP[e.date][e.p] = (byDP[e.date][e.p] || 0) + e.rev;
+      });
+      if (allDates.length && typeof Chart !== 'undefined') {
+        const opts = baseChartOpts(true);
+        opts.plugins.legend.display = false;
+        charts['daily-rev'] = new Chart(document.getElementById('c-daily-rev'), {
+          type: 'bar',
+          data: {
+            labels: allDates.map(d => d.slice(8, 10) + '/' + d.slice(5, 7)),
+            datasets: PROVS.map(p => ({
+              label: p, data: allDates.map(d => (byDP[d] || {})[p] || 0),
+              backgroundColor: C[p] + 'cc', borderRadius: 5, borderSkipped: false
+            }))
+          },
+          options: opts
+        });
+      }
+
+      // Donut
+      killChart('donut');
+      const t = chartTheme();
+      if (typeof Chart !== 'undefined') {
+        charts['donut'] = new Chart(document.getElementById('c-donut'), {
+          type: 'doughnut',
+          data: {
+            labels: PROVS,
+            datasets: [{
+              data: PROVS.map(p => byP[p] || 0),
+              backgroundColor: PROVS.map(p => C[p]),
+              borderWidth: 2,
+              borderColor: t.dark ? 'rgba(15,23,42,0.75)' : 'rgba(255,255,255,0.85)',
+              hoverOffset: 8
+            }]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false, cutout: '66%',
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                backgroundColor: t.tooltipBg, titleColor: t.tooltipText, bodyColor: t.tooltipText,
+                borderColor: t.grid, borderWidth: 1, padding: 10, cornerRadius: 12,
+                callbacks: { label: c => ` ${c.label}: ${fmt(c.raw)}` }
+              }
+            }
+          }
+        });
+      }
+      document.getElementById('donut-leg').innerHTML = PROVS.map(p => {
+        const pct = total ? (byP[p] / total * 100).toFixed(1).replace('.', ',') : '0,0';
+        return `<div class="flex items-center gap-2 text-xs">
+          <span class="w-2.5 h-2.5 rounded-lg shrink-0" style="background:${C[p]}"></span>
+          <span class="font-semibold flex-1">${p}</span>
+          <span class="font-mono text-muted tabular-nums">${fmtK(byP[p])}</span>
+          <span class="font-bold tabular-nums" style="color:${C[p]};min-width:42px;text-align:right">${pct}%</span>
+        </div>`;
+      }).join('');
+
+      // 2-level Accordion Log
+      const el = document.getElementById('tbl-daily');
+      if (!entries.length) {
+        el.innerHTML = `<div class="py-10 text-center space-y-2">
+          <div class="w-12 h-12 rounded-2xl glass-pill flex items-center justify-center mx-auto">
+            <i data-lucide="inbox" class="w-6 h-6 text-muted"></i>
+          </div>
+          <p class="text-sm font-semibold">Belum ada transaksi</p>
+          <p class="text-xs text-muted">Tambahkan transaksi BNPL pertama dari form di atas.</p>
+        </div>`;
+        return;
+      }
+
+      const byMo = {};
+      entries.forEach(e => {
+        const mk = monthKey(e.date);
+        if (!byMo[mk]) byMo[mk] = {};
+        if (!byMo[mk][e.date]) byMo[mk][e.date] = [];
+        byMo[mk][e.date].push(e);
+      });
+      const moSorted = Object.keys(byMo).sort().reverse();
+
+      el.innerHTML = moSorted.map(mk => {
+        const moEntries = byMo[mk];
+        let moTotal = 0, moCount = 0;
+        Object.keys(moEntries).forEach(d => moEntries[d].forEach(e => { moTotal += e.rev; moCount++; }));
+        const dateSorted = Object.keys(moEntries).sort().reverse();
+
+        const daysHtml = dateSorted.map(date => {
+          const rows = moEntries[date].slice().sort((a, b) => a.id - b.id);
+          const dayTot = rows.reduce((s, e) => s + e.rev, 0);
+          const provSet = [...new Set(rows.map(e => e.p))];
+          const pills = provSet.map(p => `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold" style="background:${C[p]}22;color:${C[p]}">${p}</span>`).join('');
+          const rowsHtml = rows.map(e => `<tr>
+            <td class="py-2.5 px-3"><span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold" style="background:${C[e.p]}22;color:${C[e.p]}"><span class="w-1.5 h-1.5 rounded-full" style="background:${C[e.p]}"></span>${e.p}</span></td>
+            <td class="py-2.5 px-3 text-right font-mono font-bold tabular-nums">${fmt(e.rev)}</td>
+            <td class="py-2.5 px-3 text-right" style="width:44px"><button class="glass-pill w-7 h-7 rounded-lg inline-flex items-center justify-center cursor-pointer text-rose-500" onclick="delEntry(${e.id})" title="Hapus"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button></td>
+          </tr>`).join('');
+
+          return `<div class="acc-item" id="acc-${date}">
+            <div class="acc-header" onclick="toggleAcc('${date}')">
+              <span class="text-xs sm:text-sm font-bold tabular-nums" style="min-width:96px">${date.slice(8)} ${moLabel(mk)}</span>
+              <span class="flex flex-wrap gap-1 flex-1">${pills}</span>
+              <span class="font-mono text-xs font-bold tabular-nums">${fmt(dayTot)}</span>
+              <i data-lucide="chevron-down" class="w-4 h-4 text-muted transition-transform acc-chevron"></i>
+            </div>
+            <div class="acc-body">
+              <table class="glass-table w-full border-collapse text-xs">
+                <thead><tr class="text-[10px] uppercase tracking-wider text-muted"><th class="py-2 px-3 text-left">Provider</th><th class="py-2 px-3 text-right">Revenue</th><th></th></tr></thead>
+                <tbody>${rowsHtml}</tbody>
+              </table>
+            </div>
+          </div>`;
+        }).join('');
+
+        return `<div class="acc-month" id="accmo-${mk}">
+          <div class="acc-month-header" onclick="toggleAccMonth('${mk}')">
+            <span class="text-sm font-bold flex-1">${moLabel(mk)}</span>
+            <span class="text-xs text-muted font-medium tabular-nums">${moCount} transaksi</span>
+            <span class="font-mono text-sm font-extrabold tabular-nums">${fmt(moTotal)}</span>
+            <i data-lucide="chevron-down" class="w-4 h-4 text-muted transition-transform acc-month-chev"></i>
+          </div>
+          <div class="acc-month-body">${daysHtml}</div>
+        </div>`;
+      }).join('');
+
+      const curMonthEl = document.getElementById('accmo-' + thisMonth);
+      if (curMonthEl) curMonthEl.classList.add('open');
+    }
+
+    function renderWeekly() {
+      const weeks = {};
+      entries.forEach(e => {
+        const wk = weekKey(e.date);
+        if (!weeks[wk]) { weeks[wk] = { tot: 0, by: {} }; PROVS.forEach(p => weeks[wk].by[p] = 0); }
+        weeks[wk].tot += e.rev;
+        weeks[wk].by[e.p] += e.rev;
+      });
+      const wkKeys = Object.keys(weeks).sort().slice(-12);
+      const lastWk = wkKeys[wkKeys.length - 1] || null;
+
+      document.getElementById('kpi-wk').innerHTML = lastWk
+        ? PROVS.map(p => buildKpiCard(p, weeks[lastWk].by[p], null, lastWk)).join('')
+        : `<div class="text-xs text-muted">Belum ada data mingguan.</div>`;
+
+      killChart('wk-bar'); killChart('wk-line');
+      if (wkKeys.length && typeof Chart !== 'undefined') {
+        charts['wk-bar'] = new Chart(document.getElementById('c-wk-bar'), {
+          type: 'bar',
+          data: {
+            labels: wkKeys,
+            datasets: PROVS.map(p => ({ label: p, data: wkKeys.map(k => weeks[k].by[p]), backgroundColor: C[p] + 'cc', borderRadius: 5, borderSkipped: false }))
+          },
+          options: baseChartOpts(true)
+        });
+        charts['wk-line'] = new Chart(document.getElementById('c-wk-line'), {
+          type: 'line',
+          data: {
+            labels: wkKeys,
+            datasets: PROVS.map(p => ({ label: p, data: wkKeys.map(k => weeks[k].by[p]), borderColor: C[p], backgroundColor: C[p] + '22', tension: 0.4, fill: false, pointRadius: 4, borderWidth: 2.5 }))
+          },
+          options: baseChartOpts(false)
+        });
+      }
+
+      const tEl = document.getElementById('tbl-wk');
+      if (!wkKeys.length) { tEl.innerHTML = '<div class="py-10 text-center text-xs text-muted">Belum ada data mingguan.</div>'; return; }
+      tEl.innerHTML = `<table class="glass-table w-full text-left border-collapse text-xs sm:text-sm">
+        <thead><tr class="text-[11px] font-bold uppercase tracking-wider text-muted">
+          <th class="py-3 px-3">Minggu</th>
+          ${PROVS.map(p => `<th class="py-3 px-3 text-right" style="color:${C[p]}">${p}</th>`).join('')}
+          <th class="py-3 px-3 text-right">Total</th>
+        </tr></thead>
+        <tbody>
+          ${[...wkKeys].reverse().map(k => `<tr>
+            <td class="py-3 px-3 font-bold tabular-nums">${k}</td>
+            ${PROVS.map(p => `<td class="py-3 px-3 text-right font-mono tabular-nums">${fmtK(weeks[k].by[p])}</td>`).join('')}
+            <td class="py-3 px-3 text-right font-mono font-extrabold tabular-nums">${fmtK(weeks[k].tot)}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>`;
+    }
+
+    function renderMonthly() {
+      const mos = {};
+      entries.forEach(e => {
+        const mk = monthKey(e.date);
+        if (!mos[mk]) { mos[mk] = { tot: 0, by: {} }; PROVS.forEach(p => mos[mk].by[p] = 0); }
+        mos[mk].tot += e.rev;
+        mos[mk].by[e.p] += e.rev;
+      });
+      const moKeys = Object.keys(mos).sort();
+      const lastMo = moKeys[moKeys.length - 1] || new Date().toISOString().slice(0, 7);
+      currentLastMo = lastMo;
+
+      const lastMoTotal = mos[lastMo] ? mos[lastMo].tot : 0;
+      document.getElementById('summary-banner-mo').innerHTML = buildSummaryBanner(lastMo, lastMoTotal);
+      document.getElementById('kpi-mo').innerHTML = PROVS.map(p => buildKpiCard(p, mos[lastMo] ? mos[lastMo].by[p] : 0, lastMo, moLabel(lastMo))).join('');
+
+      killChart('mo-bar'); killChart('mo-line');
+      if (moKeys.length && typeof Chart !== 'undefined') {
+        charts['mo-bar'] = new Chart(document.getElementById('c-mo-bar'), {
+          type: 'bar',
+          data: {
+            labels: moKeys.map(moLabel),
+            datasets: PROVS.map(p => ({ label: p, data: moKeys.map(k => mos[k].by[p]), backgroundColor: C[p] + 'cc', borderRadius: 6, borderSkipped: false }))
+          },
+          options: baseChartOpts(true)
+        });
+        charts['mo-line'] = new Chart(document.getElementById('c-mo-line'), {
+          type: 'line',
+          data: {
+            labels: moKeys.map(moLabel),
+            datasets: PROVS.map(p => ({ label: p, data: moKeys.map(k => mos[k].by[p]), borderColor: C[p], backgroundColor: C[p] + '22', tension: 0.4, fill: false, pointRadius: 5, borderWidth: 2.5 }))
+          },
+          options: baseChartOpts(false)
+        });
+      }
+
+      const tEl = document.getElementById('tbl-mo');
+      if (!moKeys.length) { tEl.innerHTML = '<div class="py-10 text-center text-xs text-muted">Belum ada data bulanan.</div>'; return; }
+      tEl.innerHTML = `<table class="glass-table w-full text-left border-collapse text-xs sm:text-sm">
+        <thead><tr class="text-[11px] font-bold uppercase tracking-wider text-muted">
+          <th class="py-3 px-3">Bulan</th><th class="py-3 px-3 text-right">Total Revenue</th>
+        </tr></thead>
+        <tbody>
+          ${[...moKeys].reverse().map(k => `<tr>
+            <td class="py-3 px-3 font-bold">${moLabel(k)}</td>
+            <td class="py-3 px-3 text-right font-mono font-bold tabular-nums">${fmt(mos[k].tot)}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>`;
+    }
+
+    // =========================================================================
+    // 9. EXPORT (Excel 5 Sheets, CSV, JSON)
+    // =========================================================================
+    function openExport() {
+      const months = [...new Set(entries.map(e => monthKey(e.date)))].sort().reverse();
+      document.getElementById('exp-month').innerHTML = months.length
+        ? months.map(m => `<option value="${m}">${moLabel(m)}</option>`).join('')
+        : '<option value="">—</option>';
+      const dates = entries.map(e => e.date).sort();
+      document.getElementById('exp-from').value = dates[0] || '';
+      document.getElementById('exp-to').value = dates[dates.length - 1] || '';
+      const modal = document.getElementById('export-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      updateExportPreview();
+    }
+
+    function closeExport() {
+      const modal = document.getElementById('export-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function pickScope(v) {
+      const r = document.querySelector(`input[name="exp-scope"][value="${v}"]`);
+      if (r) r.checked = true;
+      updateExportPreview();
+    }
+
+    function getExportData() {
+      const scope = document.querySelector('input[name="exp-scope"]:checked').value;
+      let rows, label, tag, targetMonth = null;
+      if (scope === 'month') {
+        const m = document.getElementById('exp-month').value;
+        targetMonth = m;
+        rows = entries.filter(e => monthKey(e.date) === m);
+        label = m ? moLabel(m) : '-';
+        tag = m || 'bulan';
+      } else if (scope === 'range') {
+        const f = document.getElementById('exp-from').value;
+        const t = document.getElementById('exp-to').value;
+        rows = entries.filter(e => (!f || e.date >= f) && (!t || e.date <= t));
+        label = `${f || '…'} s/d ${t || '…'}`;
+        tag = `${f || 'awal'}_sd_${t || 'akhir'}`;
+      } else {
+        rows = entries.slice();
+        label = 'Semua data';
+        tag = 'semua';
+        const uniq = [...new Set(rows.map(e => monthKey(e.date)))];
+        if (uniq.length === 1) targetMonth = uniq[0];
+      }
+      rows.sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id);
+      const total = rows.reduce((s, e) => s + e.rev, 0);
+      return { rows, label, tag, total, targetMonth };
+    }
+
+    function updateExportPreview() {
+      const d = getExportData();
+      document.getElementById('exp-preview').innerHTML = d.rows.length
+        ? `<strong class="font-mono">${d.rows.length}</strong> transaksi · total <strong class="font-mono">${fmt(d.total)}</strong><br>Periode: ${d.label}`
+        : 'Tidak ada transaksi pada periode ini.';
+      document.getElementById('exp-go').disabled = !d.rows.length;
+    }
+
+    function doExport() {
+      const d = getExportData();
+      if (!d.rows.length) return;
+      const f = document.querySelector('input[name="exp-fmt"]:checked').value;
+      const base = 'BNPL_Digimap_' + d.tag;
+      if (f === 'xlsx') exportXlsx(d, base + '.xlsx');
+      else if (f === 'csv') exportCsv(d, base + '.csv');
+      else exportJson(d, base + '.json');
+    }
+
+    function downloadBlob(content, mime, filename) {
+      const blob = new Blob([content], { type: mime });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }
+
+    function aggregateBy(rows, keyFn) {
+      const map = {};
+      rows.forEach(e => {
+        const k = keyFn(e.date);
+        if (!map[k]) {
+          map[k] = { by: {}, tot: 0, n: 0, min: e.date, max: e.date, days: {} };
+          PROVS.forEach(p => map[k].by[p] = 0);
+        }
+        const o = map[k];
+        o.by[e.p] += e.rev; o.tot += e.rev; o.n++; o.days[e.date] = 1;
+        if (e.date < o.min) o.min = e.date;
+        if (e.date > o.max) o.max = e.date;
+      });
+      return map;
+    }
+
+    function addSheet(wb, name, aoa, opts = {}) {
+      const ws = XLSX.utils.aoa_to_sheet(aoa);
+      const widths = [];
+      aoa.forEach((row, r) => {
+        if ((opts.skipWidthRows || []).includes(r)) return;
+        row.forEach((v, c) => {
+          const len = (v == null) ? 0 : String(typeof v === 'number' ? v.toLocaleString('id-ID') : v).length;
+          widths[c] = Math.max(widths[c] || 8, Math.min(len + 2, 48));
+        });
+      });
+      ws['!cols'] = widths.map(w => ({ wch: w }));
+      Object.keys(ws).forEach(addr => { if (addr[0] !== '!' && ws[addr].t === 'n') ws[addr].z = '#,##0'; });
+      (opts.pct || []).forEach(a => { if (ws[a]) ws[a].z = '0.0%'; });
+      if (opts.filterRef) ws['!autofilter'] = { ref: opts.filterRef };
+      XLSX.utils.book_append_sheet(wb, ws, name);
+    }
+
+    function exportXlsx(d, filename) {
+      if (typeof XLSX === 'undefined') { showToast('Library Excel gagal dimuat. Coba CSV/JSON.', 'error'); return; }
+      const wb = XLSX.utils.book_new();
+      const byP = {}, cntP = {};
+      PROVS.forEach(p => { byP[p] = 0; cntP[p] = 0; });
+      d.rows.forEach(e => { byP[e.p] += e.rev; cntP[e.p]++; });
+
+      const mk = d.targetMonth;
+      const hasTargets = mk && PROVS.some(p => getTarget(mk, p) > 0);
+      const header = hasTargets
+        ? ['Provider', 'Jumlah Transaksi', 'Total Revenue (Rp)', 'Target (Rp)', 'Kekurangan (Rp)', 'Kekurangan (%)', 'Pencapaian (%)', 'Share', 'Rata-rata/Transaksi (Rp)']
+        : ['Provider', 'Jumlah Transaksi', 'Total Revenue (Rp)', 'Share', 'Rata-rata/Transaksi (Rp)'];
+
+      const sum = [
+        ['BNPL Tracker — Digimap Basuki Rahmat (MZM2M283)'],
+        ['Periode', d.label],
+        ['Diekspor pada', new Date().toLocaleString('id-ID')],
+        ['Jumlah transaksi', d.rows.length],
+        ['Total revenue (Rp)', d.total],
+        [],
+        header
+      ];
+      const pct = [];
+      let totalTgt = 0;
+      PROVS.forEach((p, i) => {
+        if (hasTargets) {
+          const tgt = getTarget(mk, p);
+          totalTgt += tgt;
+          const gap = tgt > 0 ? Math.max(0, tgt - byP[p]) : 0;
+          const gapPct = tgt > 0 ? Math.max(0, (tgt - byP[p]) / tgt) : 0;
+          const achPct = tgt > 0 ? (byP[p] / tgt) : 0;
+          sum.push([p, cntP[p], byP[p], tgt, gap, gapPct, achPct, d.total ? byP[p] / d.total : 0, cntP[p] ? Math.round(byP[p] / cntP[p]) : 0]);
+          pct.push(XLSX.utils.encode_cell({ r: 7 + i, c: 5 }), XLSX.utils.encode_cell({ r: 7 + i, c: 6 }), XLSX.utils.encode_cell({ r: 7 + i, c: 7 }));
+        } else {
+          sum.push([p, cntP[p], byP[p], d.total ? byP[p] / d.total : 0, cntP[p] ? Math.round(byP[p] / cntP[p]) : 0]);
+          pct.push(XLSX.utils.encode_cell({ r: 7 + i, c: 3 }));
+        }
+      });
+      if (hasTargets) {
+        const tg = totalTgt > 0 ? Math.max(0, totalTgt - d.total) : 0;
+        sum.push(['TOTAL', d.rows.length, d.total, totalTgt, tg, totalTgt ? tg / totalTgt : 0, totalTgt ? d.total / totalTgt : 0, 1, Math.round(d.total / d.rows.length)]);
+        pct.push(XLSX.utils.encode_cell({ r: 7 + PROVS.length, c: 5 }), XLSX.utils.encode_cell({ r: 7 + PROVS.length, c: 6 }), XLSX.utils.encode_cell({ r: 7 + PROVS.length, c: 7 }));
+      } else {
+        sum.push(['TOTAL', d.rows.length, d.total, 1, Math.round(d.total / d.rows.length)]);
+        pct.push(XLSX.utils.encode_cell({ r: 7 + PROVS.length, c: 3 }));
+      }
+      addSheet(wb, 'Ringkasan', sum, { pct, skipWidthRows: [0] });
+
+      const tx = [['No', 'Tanggal', 'Hari', 'Minggu', 'Bulan', 'Provider', 'Revenue (Rp)']];
+      d.rows.forEach((e, i) => tx.push([i + 1, e.date, dayName(e.date), weekKey(e.date), moLabel(monthKey(e.date)), e.p, e.rev]));
+      addSheet(wb, 'Transaksi', tx, { filterRef: 'A1:G' + tx.length });
+
+      const dAgg = aggregateBy(d.rows, x => x);
+      const dh = [['Tanggal', 'Hari', ...PROVS, 'Total (Rp)', 'Jumlah Transaksi']];
+      Object.keys(dAgg).sort().forEach(k => { const o = dAgg[k]; dh.push([k, dayName(k), ...PROVS.map(p => o.by[p]), o.tot, o.n]); });
+      dh.push(['TOTAL', '', ...PROVS.map(p => byP[p]), d.total, d.rows.length]);
+      addSheet(wb, 'Harian', dh);
+
+      const wAgg = aggregateBy(d.rows, weekKey);
+      const wh = [['Minggu', 'Dari', 'Sampai', ...PROVS, 'Total (Rp)', 'Jumlah Transaksi']];
+      Object.keys(wAgg).sort().forEach(k => { const o = wAgg[k]; wh.push([k, o.min, o.max, ...PROVS.map(p => o.by[p]), o.tot, o.n]); });
+      wh.push(['TOTAL', '', '', ...PROVS.map(p => byP[p]), d.total, d.rows.length]);
+      addSheet(wb, 'Mingguan', wh);
+
+      const mAgg = aggregateBy(d.rows, monthKey);
+      const mh = [['Bulan', ...PROVS, 'Total (Rp)', 'Jumlah Transaksi', 'Hari Aktif', 'Rata-rata/Hari Aktif (Rp)']];
+      Object.keys(mAgg).sort().forEach(k => { const o = mAgg[k]; const act = Object.keys(o.days).length; mh.push([moLabel(k), ...PROVS.map(p => o.by[p]), o.tot, o.n, act, Math.round(o.tot / act)]); });
+      const allAct = Object.keys(dAgg).length;
+      mh.push(['TOTAL', ...PROVS.map(p => byP[p]), d.total, d.rows.length, allAct, Math.round(d.total / allAct)]);
+      addSheet(wb, 'Bulanan', mh);
+
+      XLSX.writeFile(wb, filename);
+      closeExport();
+      showToast('File Excel berhasil diunduh');
+    }
+
+    function exportCsv(d, filename) {
+      const delim = document.getElementById('exp-delim').value;
+      const esc = v => { v = String(v); return (v.includes(delim) || v.includes('"') || v.includes('\n')) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+      const lines = [['No', 'Tanggal', 'Hari', 'Minggu', 'Bulan', 'Provider', 'Revenue (Rp)']];
+      d.rows.forEach((e, i) => lines.push([i + 1, e.date, dayName(e.date), weekKey(e.date), monthKey(e.date), e.p, e.rev]));
+      downloadBlob('\uFEFF' + lines.map(r => r.map(esc).join(delim)).join('\r\n'), 'text/csv;charset=utf-8', filename);
+      closeExport();
+      showToast('File CSV berhasil diunduh');
+    }
+
+    function exportJson(d, filename) {
+      const payload = {
+        app: 'BNPL Tracker — Digimap Basuki Rahmat',
+        store: 'MZM2M283',
+        exportedAt: new Date().toISOString(),
+        periode: d.label,
+        totalTransaksi: d.rows.length,
+        totalRevenue: d.total,
+        providers: PROVS,
+        targets,
+        entries: d.rows
+      };
+      downloadBlob(JSON.stringify(payload, null, 2), 'application/json', filename);
+      closeExport();
+      showToast('File JSON berhasil diunduh');
+    }
+
+    // =========================================================================
+    // 10. INIT
+    // =========================================================================
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('inp-date').value = new Date().toISOString().slice(0, 10);
+
+      try {
+        const saved = localStorage.getItem('salesglass-theme') || localStorage.getItem('bnpl_theme');
+        if (saved === 'auto' || saved === 'light' || saved === 'dark') themeMode = saved;
+      } catch (e) {}
+
+      document.querySelectorAll('.theme-btn').forEach(btn => {
+        btn.addEventListener('click', () => setThemeMode(btn.dataset.theme));
+      });
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+      document.getElementById('btnOpenExport').addEventListener('click', openExport);
+      document.getElementById('btnOpenTarget').addEventListener('click', () => openTargetModal());
+      document.getElementById('target-modal').addEventListener('click', e => { if (e.target.id === 'target-modal') closeTargetModal(); });
+      document.getElementById('export-modal').addEventListener('click', e => { if (e.target.id === 'export-modal') closeExport(); });
+      document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeExport(); closeTargetModal(); } });
+
+      applyTheme();
+
+      // Muat data BNPL terbaru dari Google Sheets (jika sync-config.js sudah diisi URL)
+      if (window.OPS_SYNC && window.OPS_SYNC.isEnabled()) {
+        window.OPS_SYNC.load('bnpl_data').then(result => {
+          if (result && result.data) {
+            if (Array.isArray(result.data.entries)) {
+              entries = result.data.entries;
+              localStorage.setItem('bnpl_v3', JSON.stringify(entries));
+            }
+            if (result.data.targets && typeof result.data.targets === 'object') {
+              targets = result.data.targets;
+              localStorage.setItem('bnpl_targets_v1', JSON.stringify(targets));
+            }
+            renderAll();
+            showToast('Data BNPL tersinkron dari Google Sheets', 'success');
+          }
+        });
+      }
+    });
+  </script>
+</body>
+</html>
