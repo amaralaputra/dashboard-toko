@@ -385,7 +385,7 @@
     <section class="glass controls">
       <input type="text" class="search-box" id="searchInput" placeholder="Cari tipe, SKU, kapasitas, atau warna (contoh: 17 pro max, m5, 256gb)..." />
       <div class="pill-group" id="typeFilter">
-        <button class="pill active" data-type="SELLABLE">ATS (0)</button>
+        <button class="pill active" data-type="ATS">ATS (0)</button>
         <button class="pill" data-type="DEMO">Demo (0)</button>
         <button class="pill" data-type="ALL">Semua (0)</button>
       </div>
@@ -465,7 +465,10 @@
     const CATEGORIES = ['Semua', 'iPhone', 'iPad', 'MacBook', 'Apple Watch', 'AirPods'];
     let allItems = [];
     let selectedCategory = 'Semua';
-    let selectedType = 'SELLABLE';
+    let selectedType = 'ATS';
+    const isAts = (t) => String(t || '').toUpperCase() === 'ATS' || String(t || '').toUpperCase() === 'SELLABLE';
+    const isDemo = (t) => String(t || '').toUpperCase() === 'DEMO';
+    const formatType = (t) => isAts(t) ? 'ATS' : String(t || '').toUpperCase();
     let currentFiltered = [];
     let activeSku = '';
     let storeNameGlobal = 'Digimap Store';
@@ -475,8 +478,8 @@
 
     // Perbarui jumlah unit pada tombol pill Sellable / Demo / Semua
     function updateTypePills() {
-      const sellTotal = allItems.filter(i => i.type === 'SELLABLE').reduce((a, b) => a + b.qty, 0);
-      const demoTotal = allItems.filter(i => i.type === 'DEMO').reduce((a, b) => a + b.qty, 0);
+      const sellTotal = allItems.filter(i => isAts(i.type)).reduce((a, b) => a + b.qty, 0);
+      const demoTotal = allItems.filter(i => isDemo(i.type)).reduce((a, b) => a + b.qty, 0);
       const pills = document.querySelectorAll('#typeFilter .pill');
       pills[0].textContent = `ATS (${sellTotal})`;
       pills[1].textContent = `Demo (${demoTotal})`;
@@ -490,9 +493,9 @@
 
       CATEGORIES.forEach((cat) => {
         const filteredByCat = cat === 'Semua' ? allItems : allItems.filter(i => i.category === cat);
-        const sell = filteredByCat.filter(i => i.type === 'SELLABLE').reduce((a, b) => a + b.qty, 0);
-        const demo = filteredByCat.filter(i => i.type === 'DEMO').reduce((a, b) => a + b.qty, 0);
-        const count = selectedType === 'SELLABLE' ? sell : selectedType === 'DEMO' ? demo : sell + demo;
+        const sell = filteredByCat.filter(i => isAts(i.type)).reduce((a, b) => a + b.qty, 0);
+        const demo = filteredByCat.filter(i => isDemo(i.type)).reduce((a, b) => a + b.qty, 0);
+        const count = selectedType === 'ATS' ? sell : selectedType === 'DEMO' ? demo : sell + demo;
         const subText = `ATS: ${sell} • Demo: ${demo}`;
 
         const card = document.createElement('div');
@@ -515,8 +518,8 @@
       activeSku = item.sku;
       document.getElementById('modalCategory').textContent = item.category;
       const statusEl = document.getElementById('modalStatus');
-      statusEl.textContent = item.type === 'SELLABLE' ? 'ATS' : item.type;
-      statusEl.className = `badge ${item.type === 'SELLABLE' ? 'badge-sell' : 'badge-demo'}`;
+      statusEl.textContent = formatType(item.type);
+      statusEl.className = `badge ${isAts(item.type) ? 'badge-sell' : 'badge-demo'}`;
       document.getElementById('modalTitle').textContent = item.name;
       document.getElementById('modalSku').textContent = item.sku || '-';
       document.getElementById('modalQty').textContent = `${item.qty} unit`;
@@ -559,7 +562,7 @@
 
       currentFiltered = allItems.filter((item) => {
         const matchCat = selectedCategory === 'Semua' || item.category === selectedCategory;
-        const matchType = selectedType === 'ALL' || item.type === selectedType;
+        const matchType = selectedType === 'ALL' || (selectedType === 'ATS' ? isAts(item.type) : isDemo(item.type));
         const matchQuery = !query ||
           item.name.toLowerCase().includes(query) ||
           item.sku.toLowerCase().includes(query) ||
@@ -578,7 +581,7 @@
           <td><strong>${i.category}</strong></td>
           <td>${i.name}</td>
           <td class="sku">${i.sku}</td>
-          <td><span class="badge ${i.type === 'SELLABLE' ? 'badge-sell' : 'badge-demo'}">${i.type === 'SELLABLE' ? 'ATS' : i.type}</span></td>
+          <td><span class="badge ${isAts(i.type) ? 'badge-sell' : 'badge-demo'}">${formatType(i.type)}</span></td>
           <td class="num">${formatRp(i.price)}</td>
           <td class="num"><strong>${i.qty}</strong></td>
         </tr>
@@ -595,7 +598,7 @@
       updateTypePills();
       renderKPIs();
       renderTable();
-      const labelType = selectedType === 'ALL' ? 'Semua (ATS + Demo)' : selectedType === 'SELLABLE' ? 'ATS' : 'Demo';
+      const labelType = selectedType === 'ALL' ? 'Semua (ATS + Demo)' : selectedType === 'ATS' ? 'ATS' : 'Demo';
       document.getElementById('filterSummary').innerHTML = `<strong>Filter aktif:</strong> ${selectedCategory} • ${labelType}`;
     }
 
@@ -678,14 +681,14 @@
             let type = null;
 
             if (catRaw === 'DEVICES' || catRaw === 'DEMO') {
-              type = catRaw === 'DEVICES' ? 'SELLABLE' : 'DEMO';
+              type = catRaw === 'DEVICES' ? 'ATS' : 'DEMO';
               if (subRaw === 'PHONE') category = 'iPhone';
               else if (subRaw === 'TABLETS') category = 'iPad';
               else if (subRaw === 'LAPTOPS') category = 'MacBook';
               else if (subRaw === 'WATCH') category = 'Apple Watch';
             } else if (catRaw === 'ACCESSORIES' && subRaw === 'EARPHONES' && prodRaw.toUpperCase().includes('AIRPODS')) {
               category = 'AirPods';
-              type = 'SELLABLE';
+              type = 'ATS';
             }
 
             if (!category) continue;
@@ -819,7 +822,7 @@
     function applyStockPayload(payload, updatedAt, fromCache) {
       const itemsArr = Array.isArray(payload) ? payload : (payload && Array.isArray(payload.items) ? payload.items : []);
       if (!itemsArr.length) return false;
-      allItems = itemsArr;
+      allItems = itemsArr.map(i => Object.assign({}, i, { type: isAts(i.type) ? 'ATS' : (isDemo(i.type) ? 'DEMO' : i.type) }));
       if (payload && payload.storeName) storeNameGlobal = payload.storeName;
       if (payload && payload.metaText) {
         document.getElementById('storeMeta').textContent = payload.metaText;
