@@ -720,6 +720,12 @@
               items: allItems
             }).then(res => {
               if (res && res.ok) {
+                try {
+                  localStorage.setItem('apple_stock_cache_v1', JSON.stringify({
+                    data: { storeName: storeNameGlobal, metaText: metaText, fileName: file.name, items: allItems },
+                    updatedAt: res.updatedAt || new Date().toISOString()
+                  }));
+                } catch (e) {}
                 document.getElementById('statusText').innerHTML =
                   `✅ Tersinkron ke Google Sheets: <strong>${file.name}</strong> — <strong>${allItems.length}</strong> varian unik.`;
                 showToast('Data stok tersinkron ke Google Sheets!', 'success');
@@ -809,32 +815,74 @@
     applyTheme();
     render();
 
-    // Muat data stok terbaru dari Google Sheets (jika sync_config.js sudah diisi URL)
-    if (window.OPS_SYNC && window.OPS_SYNC.isEnabled()) {
-      document.getElementById('statusText').innerHTML = '⏳ Memuat data stok terbaru dari Google Sheets...';
-      window.OPS_SYNC.load('stock_data').then(result => {
-        if (result && result.data && Array.isArray(result.data.items) && result.data.items.length > 0) {
-          allItems = result.data.items;
-          if (result.data.storeName) storeNameGlobal = result.data.storeName;
-          if (result.data.metaText) {
-            document.getElementById('storeMeta').textContent = result.data.metaText;
-          }
-          const tgl = result.updatedAt ? new Date(result.updatedAt).toLocaleString('id-ID') : '';
-          document.getElementById('statusText').innerHTML =
-            `☁️ Data stok terbaru dari Google Sheets: <strong>${result.data.fileName || 'laporan'}</strong> (${allItems.length} varian)${tgl ? ' • ' + tgl : ''}.`;
-          render();
+    // Cache lokal agar saat halaman direfresh data langsung tampil sebelum sync selesai
+    function applyStockPayload(payload, updatedAt, fromCache) {
+      const itemsArr = Array.isArray(payload) ? payload : (payload && Array.isArray(payload.items) ? payload.items : []);
+      if (!itemsArr.length) return false;
+      allItems = itemsArr;
+      if (payload && payload.storeName) storeNameGlobal = payload.storeName;
+      if (payload && payload.metaText) {
+        document.getElementById('storeMeta').textContent = payload.metaText;
+      }
+      const tgl = updatedAt ? new Date(updatedAt).toLocaleString('id-ID') : '';
+      const prefix = fromCache ? '⚡ Cache lokal' : '☁️ Data stok terbaru dari Google Sheets';
+      const fname = (payload && payload.fileName) ? payload.fileName : 'laporan';
+      document.getElementById('statusText').innerHTML =
+        `${prefix}: <strong>${fname}</strong> (${allItems.length} varian)${tgl ? ' • ' + tgl : ''}.`;
+      render();
+      return true;
+    }
+
+    try {
+      const cachedRaw = localStorage.getItem('apple_stock_cache_v1');
+      if (cachedRaw) {
+        const cached = JSON.parse(cachedRaw);
+        applyStockPayload(cached.data, cached.updatedAt, true);
+      }
+    } catch (e) {}
+
+    // Muat data stok terbaru dari Google Sheets (langsung + anti-cache timestamp)
+    async function loadStockFromCloud() {
+      const statusEl = document.getElementById('statusText');
+      if (!window.OPS_SYNC_CONFIG || !(window.OPS_SYNC_CONFIG.URL || '').trim().startsWith('https://script.google.com/')) {
+        statusEl.innerHTML = '⚠️ <code>sync_config.js</code> belum terbaca atau URL Apps Script belum diisi.';
+        return;
+      }
+      if (!allItems.length) {
+        statusEl.innerHTML = '⏳ Memuat data stok terbaru dari Google Sheets...';
+      }
+      try {
+        const cfg = window.OPS_SYNC_CONFIG;
+        const qs = new URLSearchParams({ action: 'get', key: 'stock_data', _t: String(Date.now()) });
+        if (cfg.PIN) qs.set('pin', cfg.PIN);
+        const res = await fetch(`${cfg.URL}?${qs.toString()}`, { method: 'GET' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const json = await res.json();
+        if (!json || !json.ok) {
+          throw new Error((json && json.error) ? json.error : 'Respon Apps Script tidak valid');
+        }
+        if (!json.found || !json.data) {
+          statusEl.innerHTML = 'ℹ️ Google Sheets terhubung, tetapi <code>stock_data</code> belum berisi data.';
+          return;
+        }
+        const ok = applyStockPayload(json.data, json.updatedAt, false);
+        if (ok) {
+          try {
+            localStorage.setItem('apple_stock_cache_v1', JSON.stringify({ data: json.data, updatedAt: json.updatedAt }));
+          } catch (e) {}
           showToast(`Data stok tersinkron (${allItems.length} varian)`, 'success');
         } else {
-          document.getElementById('statusText').innerHTML =
-            'ℹ️ Belum ada data stok tersimpan di Google Sheets (atau gagal mengambil data). Klik <strong>Upload File Excel</strong> untuk menyimpan data terbaru.';
+          const keys = (json.data && typeof json.data === 'object') ? Object.keys(json.data).join(', ') : typeof json.data;
+          statusEl.innerHTML = `⚠️ Data <code>stock_data</code> ditemukan, tapi format <code>items</code> kosong (isi: ${keys}). Coba upload ulang file Excel.`;
         }
-      }).catch(err => {
+      } catch (err) {
         console.warn('[stock.html] load error:', err);
-        document.getElementById('statusText').innerHTML =
-          '⚠️ Gagal memuat data stok dari Google Sheets. Coba muat ulang halaman atau cek koneksi.';
+        statusEl.innerHTML = `⚠️ Gagal memuat dari Google Sheets: <strong>${err && err.message ? err.message : String(err)}</strong>`;
         showToast('Gagal memuat data dari Google Sheets', 'error');
-      });
+      }
     }
+
+    loadStockFromCloud();
   </script>
 </body>
 </html>
