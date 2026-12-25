@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Stock on Hand</title>
+  <title>Apple Stock Dashboard</title>
   <!-- Font Inter untuk tipografi modern dan rapi -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -811,6 +811,7 @@
 
     // Muat data stok terbaru dari Google Sheets (jika sync-config.js sudah diisi URL)
     if (window.OPS_SYNC && window.OPS_SYNC.isEnabled()) {
+      document.getElementById('statusText').innerHTML = '⏳ Memuat data stok terbaru dari Google Sheets...';
       window.OPS_SYNC.load('stock_data').then(result => {
         if (result && result.data && Array.isArray(result.data.items) && result.data.items.length > 0) {
           allItems = result.data.items;
@@ -823,7 +824,15 @@
             `☁️ Data stok terbaru dari Google Sheets: <strong>${result.data.fileName || 'laporan'}</strong> (${allItems.length} varian)${tgl ? ' • ' + tgl : ''}.`;
           render();
           showToast(`Data stok tersinkron (${allItems.length} varian)`, 'success');
+        } else {
+          document.getElementById('statusText').innerHTML =
+            'ℹ️ Belum ada data stok tersimpan di Google Sheets (atau gagal mengambil data). Klik <strong>Upload File Excel</strong> untuk menyimpan data terbaru.';
         }
+      }).catch(err => {
+        console.warn('[stock.html] load error:', err);
+        document.getElementById('statusText').innerHTML =
+          '⚠️ Gagal memuat data stok dari Google Sheets. Coba muat ulang halaman atau cek koneksi.';
+        showToast('Gagal memuat data dari Google Sheets', 'error');
       });
     }
   </script>
