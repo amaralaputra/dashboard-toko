@@ -11,7 +11,7 @@
   <!-- SheetJS (XLSX) untuk membaca file Excel (.xls / .xlsx) langsung di browser -->
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-  <script src="sync_config.js"></script>
+  <script src="sync-config.js"></script>
   <style>
     :root {
       --bg: #070b14;
@@ -353,7 +353,7 @@
         <p id="storeMeta">Belum ada file diunggah • Upload laporan stok Excel untuk memulai</p>
       </div>
       <div class="header-actions">
-        <label class="btn btn-primary" for="excelInput">📂 Upload File Excel (.xls / .xlsx)</label>
+        <label class="btn btn-primary" for="excelInput"><i data-lucide="upload-cloud" style="width:15px;height:15px"></i> Upload File Excel (.xls / .xlsx)</label>
         <input type="file" id="excelInput" accept=".xls,.xlsx" />
         <div class="theme-group" role="group" aria-label="Pengaturan Tema">
           <button type="button" data-theme-mode="auto" class="theme-btn" title="Otomatis mengikuti sistem">
@@ -385,7 +385,7 @@
     <section class="glass controls">
       <input type="text" class="search-box" id="searchInput" placeholder="Cari tipe, SKU, kapasitas, atau warna (contoh: 17 pro max, m5, 256gb)..." />
       <div class="pill-group" id="typeFilter">
-        <button class="pill active" data-type="ATS">ATS (0)</button>
+        <button class="pill active" data-type="SELLABLE">ATS (0)</button>
         <button class="pill" data-type="DEMO">Demo (0)</button>
         <button class="pill" data-type="ALL">Semua (0)</button>
       </div>
@@ -465,7 +465,7 @@
     const CATEGORIES = ['Semua', 'iPhone', 'iPad', 'MacBook', 'Apple Watch', 'AirPods'];
     let allItems = [];
     let selectedCategory = 'Semua';
-    let selectedType = 'ATS';
+    let selectedType = 'SELLABLE';
     let currentFiltered = [];
     let activeSku = '';
     let storeNameGlobal = 'Digimap Store';
@@ -473,9 +473,9 @@
     // Format angka ke mata uang Rupiah
     const formatRp = (n) => n > 0 ? 'Rp ' + Number(n).toLocaleString('id-ID') : 'Rp 0';
 
-    // Perbarui jumlah unit pada tombol pill ATS / Demo / Semua
+    // Perbarui jumlah unit pada tombol pill Sellable / Demo / Semua
     function updateTypePills() {
-      const sellTotal = allItems.filter(i => i.type === 'ATS').reduce((a, b) => a + b.qty, 0);
+      const sellTotal = allItems.filter(i => i.type === 'SELLABLE').reduce((a, b) => a + b.qty, 0);
       const demoTotal = allItems.filter(i => i.type === 'DEMO').reduce((a, b) => a + b.qty, 0);
       const pills = document.querySelectorAll('#typeFilter .pill');
       pills[0].textContent = `ATS (${sellTotal})`;
@@ -490,9 +490,9 @@
 
       CATEGORIES.forEach((cat) => {
         const filteredByCat = cat === 'Semua' ? allItems : allItems.filter(i => i.category === cat);
-        const sell = filteredByCat.filter(i => i.type === 'ATS').reduce((a, b) => a + b.qty, 0);
+        const sell = filteredByCat.filter(i => i.type === 'SELLABLE').reduce((a, b) => a + b.qty, 0);
         const demo = filteredByCat.filter(i => i.type === 'DEMO').reduce((a, b) => a + b.qty, 0);
-        const count = selectedType === 'ATS' ? sell : selectedType === 'DEMO' ? demo : sell + demo;
+        const count = selectedType === 'SELLABLE' ? sell : selectedType === 'DEMO' ? demo : sell + demo;
         const subText = `ATS: ${sell} • Demo: ${demo}`;
 
         const card = document.createElement('div');
@@ -515,8 +515,8 @@
       activeSku = item.sku;
       document.getElementById('modalCategory').textContent = item.category;
       const statusEl = document.getElementById('modalStatus');
-      statusEl.textContent = item.type;
-      statusEl.className = `badge ${item.type === 'ATS' ? 'badge-sell' : 'badge-demo'}`;
+      statusEl.textContent = item.type === 'SELLABLE' ? 'ATS' : item.type;
+      statusEl.className = `badge ${item.type === 'SELLABLE' ? 'badge-sell' : 'badge-demo'}`;
       document.getElementById('modalTitle').textContent = item.name;
       document.getElementById('modalSku').textContent = item.sku || '-';
       document.getElementById('modalQty').textContent = `${item.qty} unit`;
@@ -578,7 +578,7 @@
           <td><strong>${i.category}</strong></td>
           <td>${i.name}</td>
           <td class="sku">${i.sku}</td>
-          <td><span class="badge ${i.type === 'ATS' ? 'badge-sell' : 'badge-demo'}">${i.type}</span></td>
+          <td><span class="badge ${i.type === 'SELLABLE' ? 'badge-sell' : 'badge-demo'}">${i.type === 'SELLABLE' ? 'ATS' : i.type}</span></td>
           <td class="num">${formatRp(i.price)}</td>
           <td class="num"><strong>${i.qty}</strong></td>
         </tr>
@@ -595,7 +595,7 @@
       updateTypePills();
       renderKPIs();
       renderTable();
-      const labelType = selectedType === 'ALL' ? 'Semua (ATS + Demo)' : selectedType === 'ATS' ? 'ATS' : 'Demo';
+      const labelType = selectedType === 'ALL' ? 'Semua (ATS + Demo)' : selectedType === 'SELLABLE' ? 'ATS' : 'Demo';
       document.getElementById('filterSummary').innerHTML = `<strong>Filter aktif:</strong> ${selectedCategory} • ${labelType}`;
     }
 
@@ -678,14 +678,14 @@
             let type = null;
 
             if (catRaw === 'DEVICES' || catRaw === 'DEMO') {
-              type = catRaw === 'DEVICES' ? 'ATS' : 'DEMO';
+              type = catRaw === 'DEVICES' ? 'SELLABLE' : 'DEMO';
               if (subRaw === 'PHONE') category = 'iPhone';
               else if (subRaw === 'TABLETS') category = 'iPad';
               else if (subRaw === 'LAPTOPS') category = 'MacBook';
               else if (subRaw === 'WATCH') category = 'Apple Watch';
             } else if (catRaw === 'ACCESSORIES' && subRaw === 'EARPHONES' && prodRaw.toUpperCase().includes('AIRPODS')) {
               category = 'AirPods';
-              type = 'ATS';
+              type = 'SELLABLE';
             }
 
             if (!category) continue;
@@ -742,7 +742,7 @@
     // Pencarian cepat
     document.getElementById('searchInput').addEventListener('input', renderTable);
 
-    // Filter pill ATS / Demo / Semua
+    // Filter pill Sellable / Demo / Semua
     document.getElementById('typeFilter').addEventListener('click', (e) => {
       if (!e.target.classList.contains('pill')) return;
       document.querySelectorAll('#typeFilter .pill').forEach(p => p.classList.remove('active'));
@@ -809,7 +809,7 @@
     applyTheme();
     render();
 
-    // Muat data stok terbaru dari Google Sheets (jika sync_config.js sudah diisi URL)
+    // Muat data stok terbaru dari Google Sheets (jika sync-config.js sudah diisi URL)
     if (window.OPS_SYNC && window.OPS_SYNC.isEnabled()) {
       window.OPS_SYNC.load('stock_data').then(result => {
         if (result && result.data && Array.isArray(result.data.items) && result.data.items.length > 0) {
