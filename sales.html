@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sales Dashboard — Dashboard Penjualan Liquid Glass</title>
+  <title>SalesGlass — Dashboard Penjualan Liquid Glass</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -1085,7 +1085,7 @@
       if (['PROTEKSI ', 'PLATINUM50'].some(k => u.includes(k)) || s.startsWith('KLA')) return 'Proteksi & Asuransi';
       if (u.includes('IPHONE') && !['CASE', 'TEMPERED', 'GLASS', 'PRIVACY', 'PROTECTOR', 'STRAP', 'BAG', 'LENS', 'CL CASE', 'SILICONE', 'CLEAR CASE'].some(k => u.includes(k))) return 'iPhone';
       if (u.includes('IPAD') && !['CASE', 'FOLIO', 'KEYBOARD', 'PENCIL', 'GLASS', 'COVER'].some(k => u.includes(k))) return 'iPad';
-      if (['MACBOOK', 'IMAC', 'MAC MINI', 'MAC STUDIO'].some(k => u.includes(k)) && !u.includes('CASE') && !u.includes('SLEEVE') && !u.includes('BAG')) return 'MacBook';
+      if ((['MACBOOK', 'IMAC', 'MAC MINI', 'MAC STUDIO'].some(k => u.includes(k)) || /\b(MBA|MBP|MBN)\b/.test(u)) && !['CASE', 'SLEEVE', 'BAG', 'TEMPERED', 'PROTECTOR', 'SCREEN', 'GLASS'].some(k => u.includes(k))) return 'MacBook';
       if (['APPLE WATCH', 'WATCH S', 'WATCH ULTRA', 'WATCH SE'].some(k => u.includes(k)) && !u.includes('STRAP') && !u.includes('BAND') && !u.includes('CASE')) return 'Apple Watch';
       if (['AIRPODS', 'BEATS'].some(k => u.includes(k)) && !u.includes('CASE')) return 'AirPods';
       if (['TEMPERED', 'GLASS', 'PRIVACY', 'PROTECTOR', 'UWF', 'SCREEN', 'LENS', 'HOOPS'].some(k => u.includes(k))) return 'Pelindung Layar & Lensa';
@@ -1125,7 +1125,7 @@
 
     function setThemeMode(mode) {
       state.themeMode = mode;
-      try { localStorage.setItem('Sales Dashboard-theme', mode); } catch (e) {}
+      try { localStorage.setItem('salesglass-theme', mode); } catch (e) {}
       applyTheme();
     }
 
@@ -1931,7 +1931,7 @@
       }
 
       try {
-        const saved = localStorage.getItem('Sales Dashboard-theme');
+        const saved = localStorage.getItem('salesglass-theme');
         if (saved === 'auto' || saved === 'light' || saved === 'dark') state.themeMode = saved;
       } catch (e) {}
       applyTheme();
@@ -2094,7 +2094,7 @@
       if (window.OPS_SYNC && window.OPS_SYNC.isEnabled()) {
         window.OPS_SYNC.load('sales_data').then(result => {
           if (result && result.data && Array.isArray(result.data.records) && result.data.records.length > 0) {
-            state.allRecords = result.data.records;
+            state.allRecords = result.data.records.map(r => Object.assign({}, r, { cat: categorize(r.item, r.sku) }));
             state.datasetName = result.data.datasetName || 'Google Sheets';
             const dts = [...new Set(state.allRecords.map(r => r.date))].sort();
             state.filters.dateStart = dts[0] || '';
