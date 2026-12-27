@@ -492,6 +492,43 @@
       transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
     }
     .toggle-track.on .toggle-thumb { transform: translateX(16px); }
+
+    /* Comparison Delta Badges */
+    .delta-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 2px 7px;
+      border-radius: 9999px;
+      font-size: 10.5px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      line-height: 1.3;
+    }
+    .delta-badge.up {
+      background: rgba(16, 185, 129, 0.14);
+      color: #059669;
+      border: 1px solid rgba(16, 185, 129, 0.25);
+    }
+    html.dark .delta-badge.up {
+      background: rgba(16, 185, 129, 0.18);
+      color: #6ee7b7;
+    }
+    .delta-badge.down {
+      background: rgba(244, 63, 94, 0.14);
+      color: #e11d48;
+      border: 1px solid rgba(244, 63, 94, 0.25);
+    }
+    html.dark .delta-badge.down {
+      background: rgba(244, 63, 94, 0.18);
+      color: #fda4af;
+    }
+    .delta-badge.flat {
+      background: rgba(148, 163, 184, 0.15);
+      color: var(--text-muted);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+    }
   </style>
 </head>
 <body>
@@ -514,7 +551,7 @@
         </div>
         <div class="min-w-0">
           <div class="flex items-center gap-2">
-            <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">Sales Dashboard</h1>
+            <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">SalesGlass</h1>
             <span id="datasetBadge" class="hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium glass-pill">
               <span id="datasetDot" class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
               <span id="datasetName">Belum ada file</span>
@@ -654,7 +691,31 @@
           </button>
         </div>
       </div>
+
+      <!-- Third Row: Period Comparison -->
+      <div class="pt-3 border-t border-slate-400/15 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div class="flex items-center gap-3 flex-wrap">
+          <button id="toggleCompare" class="flex items-center gap-2 text-xs font-semibold text-secondary cursor-pointer">
+            <span class="toggle-track" id="trackCompare"><span class="toggle-thumb"></span></span>
+            <span>Bandingkan Periode</span>
+          </button>
+          <span id="compareHint" class="text-[11px] text-muted">Aktifkan untuk melihat kenaikan / penurunan dibanding rentang tanggal pembanding</span>
+        </div>
+
+        <div id="compareControls" class="hidden flex items-center gap-2 flex-wrap">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-muted">Vs:</span>
+          <input id="compareDateStart" type="date" class="glass-input rounded-2xl px-3 py-1.5 text-xs tabular-nums" />
+          <span class="text-xs text-muted">s/d</span>
+          <input id="compareDateEnd" type="date" class="glass-input rounded-2xl px-3 py-1.5 text-xs tabular-nums" />
+          <button id="btnAutoCompare" class="glass-pill rounded-full px-3 py-1.5 text-[11px] font-semibold cursor-pointer" title="Otomatis pilih periode tepat sebelum rentang aktif">
+            Periode Sebelumnya
+          </button>
+        </div>
+      </div>
     </section>
+
+    <!-- Comparison Summary Banner (shown when Compare Mode is ON) -->
+    <div id="compareSummaryBanner" class="hidden glass rounded-3xl px-4 sm:px-5 py-3.5 flex flex-wrap items-center justify-between gap-3"></div>
 
     <!-- EMPTY WELCOME STATE (shown when no Excel file is loaded) -->
     <section id="emptyWelcome" class="glass rounded-3xl p-8 sm:p-10 text-center space-y-4 view-panel">
@@ -690,12 +751,13 @@
           <div>
             <div id="kpiRevenue" class="text-xl sm:text-2xl font-extrabold tracking-tight tabular-nums">Rp 0</div>
             <p id="kpiRevenueShare" class="text-xs text-muted mt-1 tabular-nums">100% dari total periode</p>
+            <div id="kpiRevenueDelta" class="mt-1.5"></div>
           </div>
         </div>
 
         <div class="glass glass-card-hover rounded-3xl p-5 flex flex-col justify-between gap-3">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-semibold uppercase tracking-wider text-muted">Invoice</span>
+            <span class="text-xs font-semibold uppercase tracking-wider text-muted">Invoice Unik</span>
             <div class="w-9 h-9 rounded-2xl bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
               <i data-lucide="file-text" class="w-4 h-4"></i>
             </div>
@@ -703,6 +765,7 @@
           <div>
             <div id="kpiInvoices" class="text-xl sm:text-2xl font-extrabold tracking-tight tabular-nums">0</div>
             <p id="kpiLines" class="text-xs text-muted mt-1 tabular-nums">0 baris item</p>
+            <div id="kpiInvoicesDelta" class="mt-1.5"></div>
           </div>
         </div>
 
@@ -716,6 +779,7 @@
           <div>
             <div id="kpiAtv" class="text-xl sm:text-2xl font-extrabold tracking-tight tabular-nums">Rp 0</div>
             <p id="kpiActiveDays" class="text-xs text-muted mt-1 tabular-nums">0 hari aktif</p>
+            <div id="kpiAtvDelta" class="mt-1.5"></div>
           </div>
         </div>
 
@@ -728,7 +792,8 @@
           </div>
           <div>
             <div id="kpiItemsPerInv" class="text-xl sm:text-2xl font-extrabold tracking-tight tabular-nums">0 item</div>
-            <p id="kpiItemsPerInvNote" class="text-xs text-muted mt-1 tabular-nums">Termasuk item Rp 0</p>
+            <p id="kpiItemsPerInvNote" class="text-xs text-muted mt-1 tabular-nums">Tanpa bag &amp; warranty</p>
+            <div id="kpiItemsDelta" class="mt-1.5"></div>
           </div>
         </div>
 
@@ -742,6 +807,7 @@
           <div>
             <div id="kpiUnits" class="text-xl sm:text-2xl font-extrabold tracking-tight tabular-nums">0 unit</div>
             <p id="kpiDiscount" class="text-xs text-muted mt-1 tabular-nums">Potongan Rp 0</p>
+            <div id="kpiUnitsDelta" class="mt-1.5"></div>
           </div>
         </div>
       </div>
@@ -913,7 +979,7 @@
     </section>
 
     <footer class="text-center text-[11px] text-muted py-2">
-      Sales Dashboard · Diproses 100% lokal di browser. Unggah file Excel baru kapan saja untuk memperbarui data harian.
+      SalesGlass · Diproses 100% lokal di browser. Unggah file Excel baru kapan saja untuk memperbarui data harian.
     </footer>
   </div>
 
@@ -990,6 +1056,7 @@
       datasetName: INITIAL_DATASET_NAME,
       allRecords: [...INITIAL_RECORDS],
       filteredRecords: [],
+      compareRecords: [],
       activeTab: 'overview',
       themeMode: 'auto', // 'auto' | 'light' | 'dark'
       filtersOpen: true,
@@ -1004,7 +1071,10 @@
         salespeople: new Set(), // empty = all selected
         hideZero: false,
         discountOnly: false,
-        quickRange: 'all'
+        quickRange: 'all',
+        compareEnabled: false,
+        compareDateStart: '',
+        compareDateEnd: ''
       },
       sort: { key: 'date', dir: 'asc' },
       page: 1,
@@ -1092,6 +1162,67 @@
       if (['CASE', 'COVER', 'FOLIO', 'SILICONE', 'WALLET', 'ICE MGSF', 'MICROPACK SNAP', 'CARE SL1M'].some(k => u.includes(k))) return 'Case & Casing';
       if (['ADAPTER', 'CABLE', 'CHARGER', 'CHARGE', 'MAGSAFE', 'POWER', 'PLUG', 'USB-C', 'LIGHTNING'].some(k => u.includes(k))) return 'Charger & Kabel';
       return 'Aksesori Lainnya';
+    }
+
+    // =========================================================================
+    // 3B. HELPER ITEM/INV (TANPA BAG & WARRANTY) & PERBANDINGAN PERIODE
+    // =========================================================================
+    function isBagOrWarranty(r) {
+      if (!r) return false;
+      if (r.cat === 'Kemasan & Garansi') return true;
+      const u = String(r.item || '').toUpperCase();
+      return ['WARRANTY', 'PAPER BAG', 'PAPERBAG', 'SHOPPING BAG', 'GIFT BAG', 'TOTEBAG', 'TOTE BAG', 'MUKLAY'].some(k => u.includes(k));
+    }
+
+    function calcAvgItemsPerInv(invSet) {
+      if (!invSet || !invSet.size) return { avg: 0, totalQty: 0 };
+      const qty = state.allRecords
+        .filter(r => invSet.has(r.inv) && !isBagOrWarranty(r))
+        .reduce((s, r) => s + r.qty, 0);
+      return { avg: qty / invSet.size, totalQty: qty };
+    }
+
+    function isCompareActive() {
+      const f = state.filters;
+      return !!(f.compareEnabled && f.compareDateStart && f.compareDateEnd);
+    }
+
+    function fmtDateShort(iso) {
+      if (!iso || iso.length < 10) return '-';
+      return `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(2, 4)}`;
+    }
+
+    function deltaBadgeHtml(curr, prev, suffix = '', invertColor = false) {
+      if (!isCompareActive()) return '';
+      const c = Number(curr) || 0;
+      const p = Number(prev) || 0;
+      if (c === 0 && p === 0) return `<span class="delta-badge flat">— 0%${suffix}</span>`;
+      if (p === 0 && c > 0) return `<span class="delta-badge ${invertColor ? 'down' : 'up'}">▲ Baru${suffix}</span>`;
+      const diffPct = ((c - p) / Math.abs(p)) * 100;
+      if (Math.abs(diffPct) < 0.05) return `<span class="delta-badge flat">— 0%${suffix}</span>`;
+      const isUp = diffPct > 0;
+      const cls = isUp ? (invertColor ? 'down' : 'up') : (invertColor ? 'up' : 'down');
+      const arrow = isUp ? '▲' : '▼';
+      const sign = isUp ? '+' : '';
+      return `<span class="delta-badge ${cls}">${arrow} ${sign}${diffPct.toFixed(1).replace('.', ',')}%${suffix}</span>`;
+    }
+
+    function autoSetComparePeriod() {
+      const s = state.filters.dateStart;
+      const e = state.filters.dateEnd;
+      if (!s || !e) return;
+      const d1 = new Date(s + 'T00:00:00');
+      const d2 = new Date(e + 'T00:00:00');
+      const diffDays = Math.max(1, Math.round((d2 - d1) / 86400000) + 1);
+      const cEnd = new Date(d1.getTime() - 86400000);
+      const cStart = new Date(cEnd.getTime() - (diffDays - 1) * 86400000);
+      const toIso = d => d.toISOString().slice(0, 10);
+      state.filters.compareDateStart = toIso(cStart);
+      state.filters.compareDateEnd = toIso(cEnd);
+      const cs = document.getElementById('compareDateStart');
+      const ce = document.getElementById('compareDateEnd');
+      if (cs) cs.value = state.filters.compareDateStart;
+      if (ce) ce.value = state.filters.compareDateEnd;
     }
 
     // =========================================================================
@@ -1220,9 +1351,56 @@
 
       document.getElementById('navCountBadge').textContent = state.filteredRecords.length;
 
+      // Hitung data pembanding (mengikuti semua filter non-tanggal)
+      if (isCompareActive()) {
+        state.compareRecords = state.allRecords.filter(r => {
+          if (r.date < f.compareDateStart || r.date > f.compareDateEnd) return false;
+          if (f.category !== 'ALL' && r.cat !== f.category) return false;
+          if (f.salespeople.size > 0 && !f.salespeople.has(r.spId)) return false;
+          if (f.hideZero && r.amount === 0) return false;
+          if (f.discountOnly && !(r.disc > 0)) return false;
+          if (q) {
+            const hay = `${r.item} ${r.sku} ${r.inv} ${r.spName} ${r.spId} ${r.cat} ${r.dateLabel}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+      } else {
+        state.compareRecords = [];
+      }
+
       // Sync toggles visuals
       document.getElementById('trackHideZero').classList.toggle('on', f.hideZero);
       document.getElementById('trackDiscountOnly').classList.toggle('on', f.discountOnly);
+      document.getElementById('trackCompare').classList.toggle('on', f.compareEnabled);
+      document.getElementById('compareControls').classList.toggle('hidden', !f.compareEnabled);
+      document.getElementById('compareHint').classList.toggle('hidden', f.compareEnabled);
+
+      const banner = document.getElementById('compareSummaryBanner');
+      if (banner) {
+        if (isCompareActive() && state.allRecords.length > 0) {
+          const revA = state.filteredRecords.reduce((s, r) => s + r.amount, 0);
+          const revB = state.compareRecords.reduce((s, r) => s + r.amount, 0);
+          const diff = revA - revB;
+          const diffSign = diff >= 0 ? '+' : '';
+          banner.classList.remove('hidden');
+          banner.innerHTML = `
+            <div class="flex items-center gap-2 flex-wrap text-xs">
+              <span class="px-2.5 py-0.5 rounded-full font-bold bg-sky-500/15 text-sky-600 dark:text-sky-400">Periode A</span>
+              <strong class="tabular-nums">${fmtDateShort(f.dateStart)} – ${fmtDateShort(f.dateEnd)}</strong>
+              <span class="text-muted">vs</span>
+              <span class="px-2.5 py-0.5 rounded-full font-bold bg-indigo-500/15 text-indigo-600 dark:text-indigo-400">Periode B</span>
+              <strong class="tabular-nums">${fmtDateShort(f.compareDateStart)} – ${fmtDateShort(f.compareDateEnd)}</strong>
+            </div>
+            <div class="flex items-center gap-2 text-xs tabular-nums">
+              <span class="text-muted">Selisih Omzet:</span>
+              <strong class="${diff >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500'}">${diffSign}${fmtRp(diff)}</strong>
+              ${deltaBadgeHtml(revA, revB)}
+            </div>`;
+        } else {
+          banner.classList.add('hidden');
+        }
+      }
 
       updateEmptyState();
       if (state.allRecords.length > 0) renderAll();
@@ -1238,12 +1416,17 @@
         salespeople: new Set(),
         hideZero: false,
         discountOnly: false,
-        quickRange: 'all'
+        quickRange: 'all',
+        compareEnabled: false,
+        compareDateStart: '',
+        compareDateEnd: ''
       };
       document.getElementById('filterSearch').value = '';
       document.getElementById('filterDateStart').value = state.filters.dateStart;
       document.getElementById('filterDateEnd').value = state.filters.dateEnd;
       document.getElementById('filterCategory').value = 'ALL';
+      const csEl = document.getElementById('compareDateStart'); if (csEl) csEl.value = '';
+      const ceEl = document.getElementById('compareDateEnd'); if (ceEl) ceEl.value = '';
       document.querySelectorAll('.date-pill').forEach(p => p.classList.toggle('active', p.dataset.range === 'all'));
       state.page = 1;
       syncFilterOptions();
@@ -1264,28 +1447,57 @@
 
     function renderKPIs() {
       const rows = state.filteredRecords;
+      const cmp = state.compareRecords;
+      const comparing = isCompareActive();
       const grandTotalAll = state.allRecords.reduce((s, r) => s + r.amount, 0) || 1;
+
       const rev = rows.reduce((s, r) => s + r.amount, 0);
       const invSet = new Set(rows.map(r => r.inv));
       const daySet = new Set(rows.map(r => r.date));
       const units = rows.reduce((s, r) => s + r.qty, 0);
       const disc = rows.reduce((s, r) => s + r.disc, 0);
       const atv = invSet.size ? rev / invSet.size : 0;
-      // Rata-rata item per invoice: SELALU menghitung semua item termasuk Rp 0 untuk invoice yang sedang tampil
-      const allItemsInActiveInvoices = state.allRecords.filter(r => invSet.has(r.inv));
-      const totalAllQtyInActiveInvoices = allItemsInActiveInvoices.reduce((s, r) => s + r.qty, 0);
-      const avgItemsPerInv = invSet.size ? totalAllQtyInActiveInvoices / invSet.size : 0;
+      // Rata-rata item per invoice: tanpa paperbag / bag & kartu warranty
+      const itemStats = calcAvgItemsPerInv(invSet);
+
+      const cmpRev = cmp.reduce((s, r) => s + r.amount, 0);
+      const cmpInvSet = new Set(cmp.map(r => r.inv));
+      const cmpUnits = cmp.reduce((s, r) => s + r.qty, 0);
+      const cmpDisc = cmp.reduce((s, r) => s + r.disc, 0);
+      const cmpAtv = cmpInvSet.size ? cmpRev / cmpInvSet.size : 0;
+      const cmpItemStats = calcAvgItemsPerInv(cmpInvSet);
 
       document.getElementById('kpiRevenue').textContent = fmtRp(rev);
-      document.getElementById('kpiRevenueShare').textContent = `${((rev / grandTotalAll) * 100).toFixed(1).replace('.', ',')}% dari total periode`;
+      document.getElementById('kpiRevenueShare').textContent = comparing
+        ? `Sebelumnya: ${fmtRp(cmpRev)}`
+        : `${((rev / grandTotalAll) * 100).toFixed(1).replace('.', ',')}% dari total periode`;
+      document.getElementById('kpiRevenueDelta').innerHTML = deltaBadgeHtml(rev, cmpRev);
+
       document.getElementById('kpiInvoices').textContent = numFmt.format(invSet.size);
-      document.getElementById('kpiLines').textContent = `${numFmt.format(rows.length)} baris transaksi`;
+      document.getElementById('kpiLines').textContent = comparing
+        ? `Sebelumnya: ${numFmt.format(cmpInvSet.size)} inv`
+        : `${numFmt.format(rows.length)} baris transaksi`;
+      document.getElementById('kpiInvoicesDelta').innerHTML = deltaBadgeHtml(invSet.size, cmpInvSet.size);
+
       document.getElementById('kpiAtv').textContent = fmtRp(atv);
-      document.getElementById('kpiActiveDays').textContent = `${daySet.size} hari aktif`;
-      document.getElementById('kpiItemsPerInv').textContent = `${avgItemsPerInv.toFixed(2).replace('.', ',')} item`;
-      document.getElementById('kpiItemsPerInvNote').textContent = `${numFmt.format(totalAllQtyInActiveInvoices)} item (termasuk Rp 0)`;
+      document.getElementById('kpiActiveDays').textContent = comparing
+        ? `Sebelumnya: ${fmtRp(cmpAtv)}`
+        : `${daySet.size} hari aktif`;
+      document.getElementById('kpiAtvDelta').innerHTML = deltaBadgeHtml(atv, cmpAtv);
+
+      document.getElementById('kpiItemsPerInv').textContent = `${itemStats.avg.toFixed(2).replace('.', ',')} item`;
+      document.getElementById('kpiItemsPerInvNote').textContent = comparing
+        ? `Sebelumnya: ${cmpItemStats.avg.toFixed(2).replace('.', ',')} item`
+        : `${numFmt.format(itemStats.totalQty)} item (tanpa bag & warranty)`;
+      document.getElementById('kpiItemsDelta').innerHTML = deltaBadgeHtml(itemStats.avg, cmpItemStats.avg);
+
       document.getElementById('kpiUnits').textContent = `${numFmt.format(units)} unit`;
-      document.getElementById('kpiDiscount').textContent = `Potongan ${fmtRp(disc)}`;
+      document.getElementById('kpiDiscount').textContent = comparing
+        ? `Sebelumnya: ${numFmt.format(cmpUnits)} unit · Disc ${fmtCompactRp(cmpDisc)}`
+        : `Potongan ${fmtRp(disc)}`;
+      document.getElementById('kpiUnitsDelta').innerHTML = comparing
+        ? `${deltaBadgeHtml(units, cmpUnits, ' unit')} ${deltaBadgeHtml(disc, cmpDisc, ' disc', true)}`
+        : '';
     }
 
     function destroyChart(key) {
@@ -1339,28 +1551,52 @@
       gradDaily.addColorStop(0, dark ? 'rgba(96, 165, 250, 0.45)' : 'rgba(37, 99, 235, 0.30)');
       gradDaily.addColorStop(1, 'rgba(59, 130, 246, 0.0)');
 
+      const dailyDatasets = [{
+        label: isCompareActive() ? 'Periode A' : 'Penjualan',
+        data: dailyVals,
+        borderColor: dark ? '#60a5fa' : '#2563eb',
+        backgroundColor: gradDaily,
+        fill: true,
+        tension: 0.38,
+        borderWidth: 2.5,
+        pointRadius: dailyKeys.length > 20 ? 2.5 : 4,
+        pointHoverRadius: 6,
+        pointBackgroundColor: dark ? '#93c5fd' : '#2563eb'
+      }];
+      let finalDailyLabels = dailyLabels;
+      if (isCompareActive()) {
+        const cmpMap = new Map();
+        state.compareRecords.forEach(r => cmpMap.set(r.date, (cmpMap.get(r.date) || 0) + r.amount));
+        const cmpKeys = [...cmpMap.keys()].sort();
+        const cmpVals = cmpKeys.map(k => cmpMap.get(k));
+        const maxLen = Math.max(dailyVals.length, cmpVals.length);
+        finalDailyLabels = Array.from({ length: maxLen }, (_, i) => `Hari ${i + 1}`);
+        dailyDatasets.push({
+          label: 'Periode B (Pembanding)',
+          data: cmpVals,
+          borderColor: dark ? '#a78bfa' : '#7c3aed',
+          backgroundColor: 'transparent',
+          borderDash: [6, 5],
+          fill: false,
+          tension: 0.38,
+          borderWidth: 2,
+          pointRadius: cmpKeys.length > 20 ? 2 : 3.5,
+          pointHoverRadius: 5,
+          pointBackgroundColor: dark ? '#c4b5fd' : '#7c3aed'
+        });
+      }
+
       charts.daily = new Chart(ctxDaily, {
         type: 'line',
         data: {
-          labels: dailyLabels,
-          datasets: [{
-            label: 'Penjualan',
-            data: dailyVals,
-            borderColor: dark ? '#60a5fa' : '#2563eb',
-            backgroundColor: gradDaily,
-            fill: true,
-            tension: 0.38,
-            borderWidth: 2.5,
-            pointRadius: dailyKeys.length > 20 ? 2.5 : 4,
-            pointHoverRadius: 6,
-            pointBackgroundColor: dark ? '#93c5fd' : '#2563eb'
-          }]
+          labels: finalDailyLabels,
+          datasets: dailyDatasets
         },
         options: {
           responsive: true,
           maintainAspectRatio: false,
           plugins: {
-            legend: { display: false },
+            legend: { display: isCompareActive(), labels: { color: textColor, boxWidth: 12, font: { size: 11 } } },
             tooltip: {
               backgroundColor: tooltipBg, titleColor: tooltipText, bodyColor: tooltipText,
               borderColor: gridColor, borderWidth: 1, padding: 10, cornerRadius: 12,
@@ -1565,19 +1801,32 @@
 
     function renderSalespeopleView() {
       const grid = document.getElementById('salespersonGrid');
+      const comparing = isCompareActive();
       const map = new Map();
       state.filteredRecords.forEach(r => {
         if (!map.has(r.spId)) {
-          map.set(r.spId, { id: r.spId, name: r.spName, amt: 0, lines: 0, invs: new Set(), units: 0, disc: 0, prodAmt: new Map() });
+          map.set(r.spId, { id: r.spId, name: r.spName, amt: 0, lines: 0, invs: new Set(), units: 0, prodAmt: new Map() });
         }
         const st = map.get(r.spId);
         st.amt += r.amount;
         st.lines++;
         st.invs.add(r.inv);
         st.units += r.qty;
-        st.disc += r.disc;
         if (r.amount > 0) st.prodAmt.set(r.item, (st.prodAmt.get(r.item) || 0) + r.amount);
       });
+
+      const cmpMap = new Map();
+      if (comparing) {
+        state.compareRecords.forEach(r => {
+          if (!cmpMap.has(r.spId)) {
+            cmpMap.set(r.spId, { amt: 0, invs: new Set(), units: 0 });
+          }
+          const st = cmpMap.get(r.spId);
+          st.amt += r.amount;
+          st.invs.add(r.inv);
+          st.units += r.qty;
+        });
+      }
 
       const list = [...map.values()].sort((a, b) => b.amt - a.amt);
       const totalRev = list.reduce((s, x) => s + x.amt, 0) || 1;
@@ -1591,7 +1840,13 @@
         const color = SP_COLORS[i % SP_COLORS.length];
         const share = (sp.amt / totalRev) * 100;
         const atv = sp.invs.size ? sp.amt / sp.invs.size : 0;
+        const itemStats = calcAvgItemsPerInv(sp.invs);
         const topProd = [...sp.prodAmt.entries()].sort((a, b) => b[1] - a[1])[0];
+
+        const cmpSp = cmpMap.get(sp.id) || { amt: 0, invs: new Set(), units: 0 };
+        const cmpAtv = cmpSp.invs.size ? cmpSp.amt / cmpSp.invs.size : 0;
+        const cmpItemStats = calcAvgItemsPerInv(cmpSp.invs);
+
         return `<div class="glass glass-card-hover rounded-3xl p-5 space-y-4">
           <div class="flex items-start justify-between gap-3">
             <div class="flex items-center gap-3 min-w-0">
@@ -1609,8 +1864,11 @@
           </div>
 
           <div>
-            <div class="flex items-baseline justify-between gap-2 mb-1.5">
-              <span class="text-xl sm:text-2xl font-extrabold tabular-nums">${fmtRp(sp.amt)}</span>
+            <div class="flex items-baseline justify-between gap-2 mb-1.5 flex-wrap">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-xl sm:text-2xl font-extrabold tabular-nums">${fmtRp(sp.amt)}</span>
+                ${deltaBadgeHtml(sp.amt, cmpSp.amt)}
+              </div>
               <span class="text-xs font-bold tabular-nums" style="color:${color}">${share.toFixed(1).replace('.', ',')}%</span>
             </div>
             <div class="h-2 rounded-full bg-slate-500/15 overflow-hidden">
@@ -1622,20 +1880,23 @@
             <div class="rounded-2xl p-2.5 bg-slate-500/5 border border-slate-400/15">
               <div class="text-[10px] uppercase tracking-wider text-muted font-semibold">Invoice</div>
               <div class="text-sm font-bold tabular-nums mt-0.5">${sp.invs.size}</div>
+              ${comparing ? `<div class="mt-1">${deltaBadgeHtml(sp.invs.size, cmpSp.invs.size)}</div>` : ''}
             </div>
             <div class="rounded-2xl p-2.5 bg-slate-500/5 border border-slate-400/15">
-              <div class="text-[10px] uppercase tracking-wider text-muted font-semibold">Rata-rata</div>
+              <div class="text-[10px] uppercase tracking-wider text-muted font-semibold">ATV</div>
               <div class="text-sm font-bold tabular-nums mt-0.5">${fmtCompactRp(atv)}</div>
+              ${comparing ? `<div class="mt-1">${deltaBadgeHtml(atv, cmpAtv)}</div>` : ''}
             </div>
             <div class="rounded-2xl p-2.5 bg-slate-500/5 border border-slate-400/15">
-              <div class="text-[10px] uppercase tracking-wider text-muted font-semibold">Diskon</div>
-              <div class="text-sm font-bold tabular-nums mt-0.5">${fmtCompactRp(sp.disc)}</div>
+              <div class="text-[10px] uppercase tracking-wider text-muted font-semibold">UPT</div>
+              <div class="text-sm font-bold tabular-nums mt-0.5">${itemStats.avg.toFixed(2).replace('.', ',')}</div>
+              ${comparing ? `<div class="mt-1">${deltaBadgeHtml(itemStats.avg, cmpItemStats.avg)}</div>` : ''}
             </div>
           </div>
 
           <div class="text-xs text-muted flex items-center justify-between gap-2 pt-1 border-t border-slate-400/15">
             <span class="truncate">Terlaris: <strong class="text-secondary">${esc(topProd ? topProd[0] : '-')}</strong></span>
-            <span class="whitespace-nowrap tabular-nums">${sp.units} unit</span>
+            <span class="whitespace-nowrap tabular-nums">${sp.units} unit ${deltaBadgeHtml(sp.units, cmpSp.units)}</span>
           </div>
         </div>`;
       }).join('');
@@ -1710,20 +1971,39 @@
       const empty = document.getElementById('productEmptyState');
       empty.classList.toggle('hidden', list.length > 0);
 
+      const cmpProdMap = new Map();
+      const comparing = isCompareActive();
+      if (comparing) {
+        state.compareRecords.forEach(r => {
+          const key = `${r.sku}||${r.item}`;
+          const cur = cmpProdMap.get(key) || { qty: 0, amt: 0 };
+          cur.qty += r.qty;
+          cur.amt += r.amount;
+          cmpProdMap.set(key, cur);
+        });
+      }
+
       const tbody = document.getElementById('productTableBody');
       tbody.innerHTML = list.map(p => {
         const cColor = CAT_COLORS[p.cat] || '#64748b';
         const share = p.amt > 0 ? ((p.amt / totalRev) * 100).toFixed(1).replace('.', ',') + '%' : '0%';
+        const cmpP = cmpProdMap.get(`${p.sku}||${p.item}`) || { qty: 0, amt: 0 };
         return `<tr>
           <td class="py-3 px-3 font-medium">${esc(p.item)}</td>
           <td class="py-3 px-3 font-mono text-xs text-muted">${esc(p.sku)}</td>
           <td class="py-3 px-3 whitespace-nowrap">
             <span class="inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-semibold" style="background:${cColor}22;color:${cColor}">${esc(p.cat)}</span>
           </td>
-          <td class="py-3 px-3 text-center tabular-nums font-semibold">${numFmt.format(p.qty)}</td>
+          <td class="py-3 px-3 text-center tabular-nums font-semibold">
+            <div>${numFmt.format(p.qty)}</div>
+            ${comparing ? `<div class="mt-0.5">${deltaBadgeHtml(p.qty, cmpP.qty)}</div>` : ''}
+          </td>
           <td class="py-3 px-3 text-center tabular-nums text-secondary">${p.invs.size}</td>
           <td class="py-3 px-3 text-right tabular-nums ${p.disc > 0 ? 'text-rose-500 font-semibold' : 'text-muted'}">${p.disc > 0 ? '-' + fmtRp(p.disc) : '—'}</td>
-          <td class="py-3 px-3 text-right tabular-nums font-bold">${fmtRp(p.amt)}</td>
+          <td class="py-3 px-3 text-right tabular-nums font-bold">
+            <div>${fmtRp(p.amt)}</div>
+            ${comparing ? `<div class="mt-0.5">${deltaBadgeHtml(p.amt, cmpP.amt)}</div>` : ''}
+          </td>
           <td class="py-3 px-3 text-right tabular-nums text-muted">${share}</td>
         </tr>`;
       }).join('');
@@ -1998,6 +2278,26 @@
       });
       document.getElementById('toggleDiscountOnly').addEventListener('click', () => {
         state.filters.discountOnly = !state.filters.discountOnly; state.page = 1; applyFilters();
+      });
+
+      // Period Comparison controls
+      document.getElementById('toggleCompare').addEventListener('click', () => {
+        state.filters.compareEnabled = !state.filters.compareEnabled;
+        if (state.filters.compareEnabled && (!state.filters.compareDateStart || !state.filters.compareDateEnd)) {
+          autoSetComparePeriod();
+        }
+        applyFilters();
+      });
+      document.getElementById('compareDateStart').addEventListener('change', e => {
+        state.filters.compareDateStart = e.target.value; applyFilters();
+      });
+      document.getElementById('compareDateEnd').addEventListener('change', e => {
+        state.filters.compareDateEnd = e.target.value; applyFilters();
+      });
+      document.getElementById('btnAutoCompare').addEventListener('click', () => {
+        autoSetComparePeriod();
+        applyFilters();
+        showToast('Periode pembanding otomatis disesuaikan', 'info');
       });
 
       // Top products mode
