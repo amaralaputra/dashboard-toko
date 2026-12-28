@@ -563,6 +563,21 @@
       from { opacity: 0; transform: translateY(8px); }
       to { opacity: 1; transform: translateY(0); }
     }
+
+    /* === MOBILE-FIRST UI/UX POLISH === */
+    @media (max-width: 640px) {
+      input, select, textarea { font-size: 16px !important; }
+      .orb { filter: blur(60px); animation: none; opacity: 0.72; }
+      .glass { backdrop-filter: blur(18px) saturate(165%); -webkit-backdrop-filter: blur(18px) saturate(165%); }
+      .bnpl-input-group { width: 100%; }
+      .bnpl-input-group input,
+      .bnpl-input-btn { width: 100% !important; min-height: 44px; }
+      .prov-chip { padding: 0.55rem 0.95rem; font-size: 12.5px; }
+      .acc-header { padding: 12px 6px; }
+      .nav-tab { padding: 8px 14px; font-size: 12.5px; }
+      #syncStatusPill { max-width: 100%; }
+    }
+    .mobile-touch-btn { min-width: 38px; min-height: 38px; }
   </style>
 </head>
 <body>
@@ -584,11 +599,15 @@
           <i data-lucide="wallet" class="w-5 h-5"></i>
         </div>
         <div class="min-w-0">
-          <div class="flex items-center gap-2">
+          <div class="flex items-center gap-2 flex-wrap">
             <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">BNPL Tracker</h1>
-            <span class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium glass-pill">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium glass-pill">
               <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
               <span id="headerCountBadge" class="tabular-nums">0 transaksi</span>
+            </span>
+            <span id="syncStatusPill" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium glass-pill">
+              <span id="syncStatusDot" class="w-1.5 h-1.5 rounded-full bg-sky-500"></span>
+              <span id="syncStatusText">Siap</span>
             </span>
           </div>
           <p class="text-xs text-muted truncate">Digimap Basuki Rahmat · MZM2M283</p>
@@ -597,13 +616,13 @@
 
       <!-- Actions & Segmented Theme Switcher -->
       <div class="flex items-center gap-2 flex-wrap">
-        <button id="btnOpenImport" class="glass-pill rounded-full px-3.5 py-2 text-xs font-semibold flex items-center gap-1.5 cursor-pointer">
+        <button id="btnOpenImport" class="glass-pill rounded-full px-3.5 py-2 text-xs font-semibold flex items-center gap-1.5 cursor-pointer h-[38px]">
           <i data-lucide="upload" class="w-3.5 h-3.5"></i>
-          <span class="hidden sm:inline">Impor</span>
+          <span>Impor</span>
         </button>
-        <button id="btnOpenExport" class="glass-pill rounded-full px-3.5 py-2 text-xs font-semibold flex items-center gap-1.5 cursor-pointer">
+        <button id="btnOpenExport" class="glass-pill rounded-full px-3.5 py-2 text-xs font-semibold flex items-center gap-1.5 cursor-pointer h-[38px]">
           <i data-lucide="download" class="w-3.5 h-3.5"></i>
-          <span class="hidden sm:inline">Ekspor</span>
+          <span>Ekspor</span>
         </button>
 
         <div class="glass-pill rounded-full p-1 flex items-center gap-0.5" role="group" aria-label="Pengaturan Tema">
@@ -658,16 +677,16 @@
             <h2 class="text-sm sm:text-base font-bold">Input Transaksi BNPL</h2>
             <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider glass-pill">Daily Entry</span>
           </div>
-          <span class="text-xs text-muted">Data tersimpan otomatis di browser</span>
+          <span class="text-xs text-muted">Otomatis tersimpan lokal &amp; sinkron ke Google Sheets</span>
         </div>
 
         <div class="flex flex-wrap items-end gap-4">
-          <div class="flex flex-col gap-1.5">
+          <div class="flex flex-col gap-1.5 bnpl-input-group">
             <label class="text-[11px] font-semibold uppercase tracking-wider text-muted">Tanggal</label>
-            <input type="date" id="inp-date" class="glass-input rounded-2xl px-3.5 py-2 text-sm tabular-nums h-[40px]" />
+            <input type="date" id="inp-date" class="glass-input rounded-2xl px-3.5 py-2 text-sm tabular-nums h-[42px]" />
           </div>
 
-          <div class="flex flex-col gap-1.5">
+          <div class="flex flex-col gap-1.5 bnpl-input-group">
             <label class="text-[11px] font-semibold uppercase tracking-wider text-muted">Metode Leasing</label>
             <div class="flex flex-wrap gap-2" id="prov-chips">
               <button type="button" class="prov-chip" data-p="HCI" style="--c:var(--hci)" onclick="pickChip(this)"><span class="dot"></span>HCI</button>
@@ -678,12 +697,12 @@
             </div>
           </div>
 
-          <div class="flex flex-col gap-1.5">
+          <div class="flex flex-col gap-1.5 bnpl-input-group">
             <label class="text-[11px] font-semibold uppercase tracking-wider text-muted">Revenue (Rp)</label>
-            <input type="number" id="inp-rev" placeholder="0" min="0" class="glass-input rounded-2xl px-3.5 py-2 text-sm font-mono tabular-nums h-[40px]" style="width:170px" />
+            <input type="number" id="inp-rev" inputmode="numeric" placeholder="0" min="0" class="glass-input rounded-2xl px-3.5 py-2 text-sm font-mono tabular-nums h-[42px]" style="width:170px" />
           </div>
 
-          <button type="button" class="btn-primary" onclick="addEntry()">
+          <button type="button" class="btn-primary bnpl-input-btn" onclick="addEntry()">
             <i data-lucide="plus" class="w-4 h-4"></i>
             <span>Tambah</span>
           </button>
@@ -1004,28 +1023,167 @@
 
     let entries = [];
     try { entries = JSON.parse(localStorage.getItem('bnpl_v3') || '[]'); } catch (e) {}
+    let targets = {};
+    try { targets = JSON.parse(localStorage.getItem('bnpl_targets_v1') || '{}'); } catch (e) {}
+    let deletedIds = [];
+    try { deletedIds = JSON.parse(localStorage.getItem('bnpl_deleted_ids_v1') || '[]'); } catch (e) {}
+
+    function persistLocal() {
+      try {
+        localStorage.setItem('bnpl_v3', JSON.stringify(entries));
+        localStorage.setItem('bnpl_targets_v1', JSON.stringify(targets));
+        localStorage.setItem('bnpl_deleted_ids_v1', JSON.stringify(deletedIds.slice(-500)));
+      } catch (e) {}
+    }
+
+    function setSyncStatus(mode, text) {
+      const dot = document.getElementById('syncStatusDot');
+      const txt = document.getElementById('syncStatusText');
+      if (!dot || !txt) return;
+      const dotColors = {
+        loading: '#0ea5e9',
+        saving: '#f59e0b',
+        ok: '#10b981',
+        error: '#f43f5e',
+        idle: '#94a3b8'
+      };
+      dot.style.backgroundColor = dotColors[mode] || '#94a3b8';
+      txt.textContent = text;
+    }
+
+    function isCloudEnabled() {
+      return !!(window.OPS_SYNC_CONFIG && (window.OPS_SYNC_CONFIG.URL || '').trim().startsWith('https://script.google.com/'));
+    }
+
+    async function fetchCloudBnpl() {
+      const cfg = window.OPS_SYNC_CONFIG;
+      const qs = new URLSearchParams({ action: 'get', key: 'bnpl_data', _t: String(Date.now()) });
+      if (cfg.PIN) qs.set('pin', cfg.PIN);
+      const res = await fetch(`${cfg.URL}?${qs.toString()}`, { method: 'GET' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const json = await res.json();
+      if (!json || !json.ok) throw new Error((json && json.error) ? json.error : 'Respon tidak valid');
+      return json;
+    }
+
+    function mergeBnplState(remoteData) {
+      const remoteEntries = (remoteData && Array.isArray(remoteData.entries)) ? remoteData.entries : [];
+      const remoteTargets = (remoteData && remoteData.targets && typeof remoteData.targets === 'object') ? remoteData.targets : {};
+      const remoteDeleted = (remoteData && Array.isArray(remoteData.deletedIds)) ? remoteData.deletedIds : [];
+
+      const delSet = new Set([...deletedIds.map(String), ...remoteDeleted.map(String)]);
+      deletedIds = [...delSet].slice(-500);
+
+      const entryMap = new Map();
+      // Masukkan data remote terlebih dahulu, lalu timpa/gabungkan dengan lokal berdasarkan id
+      remoteEntries.forEach(e => {
+        if (e && e.id != null && !delSet.has(String(e.id))) {
+          entryMap.set(String(e.id), e);
+        }
+      });
+      entries.forEach(e => {
+        if (e && e.id != null && !delSet.has(String(e.id))) {
+          entryMap.set(String(e.id), e);
+        }
+      });
+
+      const prevCount = entries.length;
+      entries = [...entryMap.values()].sort((a, b) => String(a.date).localeCompare(String(b.date)) || Number(a.id) - Number(b.id));
+
+      // Gabungkan target bulanan (nilai lokal menang jika bulan/provider diubah di perangkat ini)
+      const mergedTargets = {};
+      Object.entries(remoteTargets).forEach(([mk, pm]) => {
+        if (pm && typeof pm === 'object') mergedTargets[mk] = Object.assign({}, pm);
+      });
+      Object.entries(targets).forEach(([mk, pm]) => {
+        if (pm && typeof pm === 'object') {
+          mergedTargets[mk] = Object.assign({}, mergedTargets[mk] || {}, pm);
+        }
+      });
+      targets = mergedTargets;
+      persistLocal();
+      return entries.length !== prevCount;
+    }
+
     let _syncTimer = null;
-    function scheduleBnplSync() {
-      if (!window.OPS_SYNC || !window.OPS_SYNC.isEnabled()) return;
-      clearTimeout(_syncTimer);
-      _syncTimer = setTimeout(() => {
-        window.OPS_SYNC.save('bnpl_data', { entries, targets }).then(res => {
-          if (res && res.ok) showToast('Tersinkron ke Google Sheets', 'info');
-          else if (!res || !res.skipped) showToast('Gagal sync ke Google Sheets', 'error');
+    let _syncInFlight = false;
+    let _syncPending = false;
+    let _pendingReplace = false;
+
+    async function runBnplSync(replaceAll = false) {
+      if (!isCloudEnabled()) {
+        setSyncStatus('idle', 'Lokal saja');
+        return;
+      }
+      if (_syncInFlight) {
+        _syncPending = true;
+        if (replaceAll) _pendingReplace = true;
+        return;
+      }
+      _syncInFlight = true;
+      setSyncStatus('saving', replaceAll ? 'Mengganti di Sheets...' : 'Menggabungkan & menyimpan...');
+      try {
+        if (!replaceAll) {
+          // Tarik data terbaru dulu agar input bersamaan dari perangkat lain tidak tertimpa
+          const remote = await fetchCloudBnpl();
+          if (remote && remote.found && remote.data) {
+            const changed = mergeBnplState(remote.data);
+            if (changed) renderAll();
+          }
+        }
+        const cfg = window.OPS_SYNC_CONFIG;
+        const payload = { entries, targets, deletedIds: deletedIds.slice(-500) };
+        const res = await fetch(cfg.URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ key: 'bnpl_data', data: payload, pin: cfg.PIN || '' })
         });
+        const out = await res.json();
+        if (out && out.ok) {
+          const jam = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+          setSyncStatus('ok', `Tersinkron • ${jam}`);
+          showToast(replaceAll ? 'Data baru tersimpan ke Google Sheets' : 'Tersinkron ke Google Sheets', 'success');
+        } else {
+          throw new Error((out && out.error) ? out.error : 'Gagal menyimpan');
+        }
+      } catch (err) {
+        console.warn('[bnpl.html] sync error:', err);
+        setSyncStatus('error', 'Gagal sync');
+        showToast('Gagal sync ke Google Sheets (tersimpan lokal)', 'error');
+      } finally {
+        _syncInFlight = false;
+        if (_syncPending) {
+          const nextReplace = _pendingReplace;
+          _syncPending = false;
+          _pendingReplace = false;
+          runBnplSync(nextReplace);
+        }
+      }
+    }
+
+    function scheduleBnplSync(replaceAll = false) {
+      if (!isCloudEnabled()) {
+        setSyncStatus('idle', 'Lokal saja');
+        return;
+      }
+      if (replaceAll) _pendingReplace = true;
+      clearTimeout(_syncTimer);
+      setSyncStatus('saving', 'Menunggu sync...');
+      _syncTimer = setTimeout(() => {
+        const useReplace = _pendingReplace;
+        _pendingReplace = false;
+        runBnplSync(useReplace);
       }, 450);
     }
 
     function save() {
-      localStorage.setItem('bnpl_v3', JSON.stringify(entries));
-      scheduleBnplSync();
+      persistLocal();
+      scheduleBnplSync(false);
     }
 
-    let targets = {};
-    try { targets = JSON.parse(localStorage.getItem('bnpl_targets_v1') || '{}'); } catch (e) {}
     function saveTargets() {
-      localStorage.setItem('bnpl_targets_v1', JSON.stringify(targets));
-      scheduleBnplSync();
+      persistLocal();
+      scheduleBnplSync(false);
     }
     function getTarget(mk, p) {
       return (targets[mk] && Number(targets[mk][p]) > 0) ? Number(targets[mk][p]) : 0;
@@ -1157,7 +1315,11 @@
     }
 
     function delEntry(id) {
-      entries = entries.filter(e => e.id !== id);
+      if (id != null && !deletedIds.map(String).includes(String(id))) {
+        deletedIds.push(id);
+        deletedIds = deletedIds.slice(-500);
+      }
+      entries = entries.filter(e => String(e.id) !== String(id));
       save();
       showToast('Transaksi dihapus', 'info');
       renderAll();
@@ -1502,7 +1664,7 @@
           const rowsHtml = rows.map(e => `<tr>
             <td class="py-2.5 px-3"><span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold" style="background:${C[e.p]}22;color:${C[e.p]}"><span class="w-1.5 h-1.5 rounded-full" style="background:${C[e.p]}"></span>${e.p}</span></td>
             <td class="py-2.5 px-3 text-right font-mono font-bold tabular-nums">${fmt(e.rev)}</td>
-            <td class="py-2.5 px-3 text-right" style="width:44px"><button class="glass-pill w-7 h-7 rounded-lg inline-flex items-center justify-center cursor-pointer text-rose-500" onclick="delEntry(${e.id})" title="Hapus"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button></td>
+            <td class="py-2.5 px-3 text-right" style="width:44px"><button class="glass-pill mobile-touch-btn rounded-xl inline-flex items-center justify-center cursor-pointer text-rose-500" onclick="delEntry(${e.id})" title="Hapus"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button></td>
           </tr>`).join('');
 
           return `<div class="acc-item" id="acc-${date}">
@@ -2070,8 +2232,8 @@
           Object.assign(targets[mk], provMap);
         });
       }
-      save();
-      saveTargets();
+      persistLocal();
+      scheduleBnplSync(mode === 'replace');
       closeImport();
       renderAll();
       showToast(`Impor berhasil (${entries.length} total transaksi)!`, 'success');
@@ -2104,22 +2266,28 @@
 
       applyTheme();
 
-      // Muat data BNPL terbaru dari Google Sheets (jika sync_config.js sudah diisi URL)
-      if (window.OPS_SYNC && window.OPS_SYNC.isEnabled()) {
-        window.OPS_SYNC.load('bnpl_data').then(result => {
-          if (result && result.data) {
-            if (Array.isArray(result.data.entries)) {
-              entries = result.data.entries;
-              localStorage.setItem('bnpl_v3', JSON.stringify(entries));
-            }
-            if (result.data.targets && typeof result.data.targets === 'object') {
-              targets = result.data.targets;
-              localStorage.setItem('bnpl_targets_v1', JSON.stringify(targets));
-            }
+      // Muat data BNPL terbaru dari Google Sheets (anti-cache + gabung aman)
+      if (isCloudEnabled()) {
+        setSyncStatus('loading', 'Memuat Sheets...');
+        fetchCloudBnpl().then(result => {
+          if (result && result.found && result.data) {
+            mergeBnplState(result.data);
             renderAll();
+            const jam = result.updatedAt
+              ? new Date(result.updatedAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+              : new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+            setSyncStatus('ok', `Tersinkron • ${jam}`);
             showToast('Data BNPL tersinkron dari Google Sheets', 'success');
+          } else {
+            setSyncStatus('idle', 'Sheets kosong');
           }
+        }).catch(err => {
+          console.warn('[bnpl.html] load error:', err);
+          setSyncStatus('error', 'Gagal muat Sheets');
+          showToast('Gagal memuat dari Google Sheets (pakai data lokal)', 'error');
         });
+      } else {
+        setSyncStatus('idle', 'Lokal saja');
       }
     });
   </script>
