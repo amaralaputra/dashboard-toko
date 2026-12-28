@@ -529,6 +529,15 @@
       color: var(--text-muted);
       border: 1px solid rgba(148, 163, 184, 0.22);
     }
+
+    /* === MOBILE-FIRST UI/UX POLISH === */
+    @media (max-width: 640px) {
+      input, select, textarea { font-size: 16px !important; }
+      .orb { filter: blur(60px); animation: none; opacity: 0.72; }
+      .glass { backdrop-filter: blur(18px) saturate(165%); -webkit-backdrop-filter: blur(18px) saturate(165%); }
+      .nav-tab { padding: 8px 14px; font-size: 12.5px; }
+      .date-pill, .sp-chip, .pcat-chip { padding: 6px 12px; font-size: 11.5px; }
+    }
   </style>
 </head>
 <body>
@@ -550,11 +559,15 @@
           <i data-lucide="sparkles" class="w-5 h-5"></i>
         </div>
         <div class="min-w-0">
-          <div class="flex items-center gap-2">
-            <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">SalesGlass</h1>
-            <span id="datasetBadge" class="hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium glass-pill">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">Sales Dashboard</h1>
+            <span id="datasetBadge" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium glass-pill">
               <span id="datasetDot" class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
               <span id="datasetName">Belum ada file</span>
+            </span>
+            <span id="syncStatusPill" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium glass-pill">
+              <span id="syncStatusDot" class="w-1.5 h-1.5 rounded-full bg-sky-500"></span>
+              <span id="syncStatusText">Siap</span>
             </span>
           </div>
           <p id="datasetSubtitle" class="text-xs text-muted truncate">Unggah file Excel (.xls / .xlsx) untuk menampilkan data</p>
@@ -563,13 +576,13 @@
 
       <!-- Actions & Theme Switcher -->
       <div class="flex items-center gap-2 flex-wrap">
-        <button id="btnOpenUpload" class="glass-pill rounded-full px-3.5 py-2 text-xs font-semibold flex items-center gap-1.5 cursor-pointer">
+        <button id="btnOpenUpload" class="glass-pill rounded-full px-3.5 py-2 text-xs font-semibold flex items-center gap-1.5 cursor-pointer h-[38px]">
           <i data-lucide="upload-cloud" class="w-3.5 h-3.5"></i>
           <span>Unggah File</span>
         </button>
-        <button id="btnExportCsv" class="glass-pill rounded-full px-3.5 py-2 text-xs font-semibold flex items-center gap-1.5 cursor-pointer">
+        <button id="btnExportCsv" class="glass-pill rounded-full px-3.5 py-2 text-xs font-semibold flex items-center gap-1.5 cursor-pointer h-[38px]">
           <i data-lucide="download" class="w-3.5 h-3.5"></i>
-          <span class="hidden sm:inline">Ekspor CSV</span>
+          <span>Ekspor CSV</span>
         </button>
 
         <!-- Segmented Auto/Light/Dark Theme Switch -->
@@ -771,7 +784,7 @@
 
         <div class="glass glass-card-hover rounded-3xl p-5 flex flex-col justify-between gap-3">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-semibold uppercase tracking-wider text-muted">ATV</span>
+            <span class="text-xs font-semibold uppercase tracking-wider text-muted">Rata-rata / Invoice</span>
             <div class="w-9 h-9 rounded-2xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
               <i data-lucide="trending-up" class="w-4 h-4"></i>
             </div>
@@ -785,7 +798,7 @@
 
         <div class="glass glass-card-hover rounded-3xl p-5 flex flex-col justify-between gap-3">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-semibold uppercase tracking-wider text-muted">UPT</span>
+            <span class="text-xs font-semibold uppercase tracking-wider text-muted">Rata-rata Item / Inv</span>
             <div class="w-9 h-9 rounded-2xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center">
               <i data-lucide="shopping-bag" class="w-4 h-4"></i>
             </div>
@@ -979,7 +992,7 @@
     </section>
 
     <footer class="text-center text-[11px] text-muted py-2">
-      SalesGlass · Diproses 100% lokal di browser. Unggah file Excel baru kapan saja untuk memperbarui data harian.
+      Sales Dashboard · Diproses 100% lokal di browser. Unggah file Excel baru kapan saja untuk memperbarui data harian.
     </footer>
   </div>
 
@@ -1883,12 +1896,12 @@
               ${comparing ? `<div class="mt-1">${deltaBadgeHtml(sp.invs.size, cmpSp.invs.size)}</div>` : ''}
             </div>
             <div class="rounded-2xl p-2.5 bg-slate-500/5 border border-slate-400/15">
-              <div class="text-[10px] uppercase tracking-wider text-muted font-semibold">ATV</div>
+              <div class="text-[10px] uppercase tracking-wider text-muted font-semibold">Rata-rata</div>
               <div class="text-sm font-bold tabular-nums mt-0.5">${fmtCompactRp(atv)}</div>
               ${comparing ? `<div class="mt-1">${deltaBadgeHtml(atv, cmpAtv)}</div>` : ''}
             </div>
             <div class="rounded-2xl p-2.5 bg-slate-500/5 border border-slate-400/15">
-              <div class="text-[10px] uppercase tracking-wider text-muted font-semibold">UPT</div>
+              <div class="text-[10px] uppercase tracking-wider text-muted font-semibold">Item / Inv</div>
               <div class="text-sm font-bold tabular-nums mt-0.5">${itemStats.avg.toFixed(2).replace('.', ',')}</div>
               ${comparing ? `<div class="mt-1">${deltaBadgeHtml(itemStats.avg, cmpItemStats.avg)}</div>` : ''}
             </div>
@@ -2137,14 +2150,27 @@
           status.className = 'text-xs rounded-2xl px-3.5 py-2.5 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-medium';
           status.textContent = `Berhasil memuat ${parsed.length} baris dari ${file.name}!`;
           showToast(`${file.name} berhasil dimuat (${parsed.length} baris)`, 'success');
-          if (window.OPS_SYNC && window.OPS_SYNC.isEnabled()) {
+          try {
+            localStorage.setItem('salesglass_cache_v1', JSON.stringify({
+              data: { datasetName: file.name, records: parsed },
+              updatedAt: new Date().toISOString()
+            }));
+          } catch (e) {}
+          if (isSalesCloudEnabled()) {
+            setSalesSyncStatus('saving', 'Menyimpan Sheets...');
             showToast('Menyimpan data penjualan ke Google Sheets...', 'info');
             window.OPS_SYNC.save('sales_data', {
               datasetName: file.name,
               records: parsed
             }).then(res => {
-              if (res && res.ok) showToast('Tersinkron ke Google Sheets!', 'success');
-              else if (!res || !res.skipped) showToast('Gagal sync ke Google Sheets', 'error');
+              if (res && res.ok) {
+                const jam = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+                setSalesSyncStatus('ok', `Tersinkron • ${jam}`);
+                showToast('Tersinkron ke Google Sheets!', 'success');
+              } else if (!res || !res.skipped) {
+                setSalesSyncStatus('error', 'Gagal sync');
+                showToast('Gagal sync ke Google Sheets', 'error');
+              }
             });
           }
           setTimeout(closeUploadModal, 700);
@@ -2205,6 +2231,19 @@
     // =========================================================================
     // 8. INIT & EVENT BINDINGS
     // =========================================================================
+    function isSalesCloudEnabled() {
+      return !!(window.OPS_SYNC_CONFIG && (window.OPS_SYNC_CONFIG.URL || '').trim().startsWith('https://script.google.com/'));
+    }
+
+    function setSalesSyncStatus(mode, text) {
+      const dot = document.getElementById('syncStatusDot');
+      const txt = document.getElementById('syncStatusText');
+      if (!dot || !txt) return;
+      const colors = { loading: '#0ea5e9', saving: '#f59e0b', ok: '#10b981', error: '#f43f5e', idle: '#94a3b8' };
+      dot.style.backgroundColor = colors[mode] || '#94a3b8';
+      txt.textContent = text;
+    }
+
     function init() {
       if (typeof lucide !== 'undefined' && lucide.createIcons) {
         try { lucide.createIcons(); } catch (e) {}
@@ -2378,8 +2417,13 @@
         resetFilters();
         closeUploadModal();
         showToast('Data dikosongkan', 'info');
-        if (window.OPS_SYNC && window.OPS_SYNC.isEnabled()) {
-          window.OPS_SYNC.save('sales_data', { datasetName: INITIAL_DATASET_NAME, records: [] });
+        try { localStorage.removeItem('salesglass_cache_v1'); } catch (e) {}
+        if (isSalesCloudEnabled()) {
+          setSalesSyncStatus('saving', 'Mengosongkan...');
+          window.OPS_SYNC.save('sales_data', { datasetName: INITIAL_DATASET_NAME, records: [] }).then(res => {
+            if (res && res.ok) setSalesSyncStatus('idle', 'Sheets kosong');
+            else setSalesSyncStatus('error', 'Gagal sync');
+          });
         }
       });
 
@@ -2390,20 +2434,61 @@
       syncFilterOptions();
       applyFilters();
 
-      // Muat data penjualan terbaru dari Google Sheets (jika sync_config.js sudah diisi URL)
-      if (window.OPS_SYNC && window.OPS_SYNC.isEnabled()) {
-        window.OPS_SYNC.load('sales_data').then(result => {
-          if (result && result.data && Array.isArray(result.data.records) && result.data.records.length > 0) {
-            state.allRecords = result.data.records.map(r => Object.assign({}, r, { cat: categorize(r.item, r.sku) }));
-            state.datasetName = result.data.datasetName || 'Google Sheets';
-            const dts = [...new Set(state.allRecords.map(r => r.date))].sort();
-            state.filters.dateStart = dts[0] || '';
-            state.filters.dateEnd = dts[dts.length - 1] || '';
-            syncFilterOptions();
-            applyFilters();
-            showToast(`Data tersinkron (${state.allRecords.length} baris)`, 'success');
+      // Muat instan dari cache lokal agar saat dibuka di HP data langsung muncul
+      function applySalesCloudData(data) {
+        if (!data || !Array.isArray(data.records) || !data.records.length) return false;
+        state.allRecords = data.records.map(r => Object.assign({}, r, { cat: categorize(r.item, r.sku) }));
+        state.datasetName = data.datasetName || 'Google Sheets';
+        const dts = [...new Set(state.allRecords.map(r => r.date))].sort();
+        state.filters.dateStart = dts[0] || '';
+        state.filters.dateEnd = dts[dts.length - 1] || '';
+        syncFilterOptions();
+        applyFilters();
+        return true;
+      }
+
+      try {
+        const cachedRaw = localStorage.getItem('salesglass_cache_v1');
+        if (cachedRaw) {
+          const cached = JSON.parse(cachedRaw);
+          if (cached && cached.data && applySalesCloudData(cached.data)) {
+            setSalesSyncStatus('idle', 'Cache lokal');
           }
-        });
+        }
+      } catch (e) {}
+
+      // Muat data penjualan terbaru dari Google Sheets (anti-cache timestamp)
+      if (isSalesCloudEnabled()) {
+        setSalesSyncStatus('loading', 'Memuat Sheets...');
+        const cfg = window.OPS_SYNC_CONFIG;
+        const qs = new URLSearchParams({ action: 'get', key: 'sales_data', _t: String(Date.now()) });
+        if (cfg.PIN) qs.set('pin', cfg.PIN);
+        fetch(`${cfg.URL}?${qs.toString()}`, { method: 'GET' })
+          .then(res => {
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            return res.json();
+          })
+          .then(json => {
+            if (!json || !json.ok) throw new Error((json && json.error) || 'Respon tidak valid');
+            if (json.found && json.data && applySalesCloudData(json.data)) {
+              try {
+                localStorage.setItem('salesglass_cache_v1', JSON.stringify({ data: json.data, updatedAt: json.updatedAt }));
+              } catch (e) {}
+              const jam = json.updatedAt
+                ? new Date(json.updatedAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+                : new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+              setSalesSyncStatus('ok', `Tersinkron • ${jam}`);
+              showToast(`Data tersinkron (${state.allRecords.length} baris)`, 'success');
+            } else {
+              setSalesSyncStatus('idle', 'Sheets kosong');
+            }
+          })
+          .catch(err => {
+            console.warn('[sales.html] load error:', err);
+            setSalesSyncStatus('error', 'Gagal muat Sheets');
+          });
+      } else {
+        setSalesSyncStatus('idle', 'Lokal saja');
       }
     }
 
