@@ -530,6 +530,60 @@
       border: 1px solid rgba(148, 163, 184, 0.22);
     }
 
+    #syncStatusPill.is-clickable { cursor: pointer; }
+    .target-input-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .target-input-row input { flex: 1; min-width: 120px; }
+    .target-fab {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      z-index: 45;
+      height: 50px;
+      padding: 0 16px;
+      border-radius: 9999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background-image: linear-gradient(135deg, #0ea5e9 0%, #6366f1 55%, #d946ef 100%);
+      color: #fff;
+      font-size: 12.5px;
+      font-weight: 700;
+      box-shadow: 0 14px 32px rgba(99, 102, 241, 0.40), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+      cursor: pointer;
+      transition: transform 0.2s cubic-bezier(0.32, 1.32, 0.56, 1), filter 0.2s ease;
+    }
+    .target-fab:hover { transform: translateY(-2px) scale(1.03); filter: brightness(1.06); }
+    .target-fab:active { transform: scale(0.95); }
+    .target-fab-badge {
+      padding: 2px 7px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.24);
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+    }
+    @media (max-width: 760px) {
+      .target-fab {
+        right: 14px;
+        bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+        height: 46px;
+        padding: 0 14px;
+      }
+      #toastContainer {
+        bottom: calc(144px + env(safe-area-inset-bottom, 0px));
+        right: 14px;
+      }
+    }
+    .pct-chip {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 4px 10px; border-radius: 9999px;
+      font-size: 11px; font-weight: 600;
+      cursor: pointer;
+    }
+    .pct-chip.active {
+      background: var(--pill-active-bg);
+      color: var(--pill-active-text);
+      border-color: transparent;
+    }
     /* === MOBILE-FIRST UI/UX POLISH === */
     @media (max-width: 640px) {
       input, select, textarea { font-size: 16px !important; }
@@ -560,7 +614,7 @@
         </div>
         <div class="min-w-0">
           <div class="flex items-center gap-2 flex-wrap">
-            <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">Sales Dashboard</h1>
+            <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">SalesGlass</h1>
             <span id="datasetBadge" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium glass-pill">
               <span id="datasetDot" class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
               <span id="datasetName">Belum ada file</span>
@@ -610,14 +664,14 @@
           <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
           <span>Ringkasan</span>
         </button>
+        <button data-tab="salespeople" class="nav-tab glass-pill rounded-full px-4 py-1.5 text-xs sm:text-sm font-semibold flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
+          <i data-lucide="users" class="w-4 h-4"></i>
+          <span>Salesperson</span>
+        </button>
         <button data-tab="transactions" class="nav-tab glass-pill rounded-full px-4 py-1.5 text-xs sm:text-sm font-semibold flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
           <i data-lucide="receipt" class="w-4 h-4"></i>
           <span>Rincian Data</span>
           <span id="navCountBadge" class="ml-0.5 text-[11px] opacity-80 tabular-nums">0</span>
-        </button>
-        <button data-tab="salespeople" class="nav-tab glass-pill rounded-full px-4 py-1.5 text-xs sm:text-sm font-semibold flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
-          <i data-lucide="users" class="w-4 h-4"></i>
-          <span>Salesperson</span>
         </button>
         <button data-tab="products" class="nav-tab glass-pill rounded-full px-4 py-1.5 text-xs sm:text-sm font-semibold flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
           <i data-lucide="package" class="w-4 h-4"></i>
@@ -784,7 +838,7 @@
 
         <div class="glass glass-card-hover rounded-3xl p-5 flex flex-col justify-between gap-3">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-semibold uppercase tracking-wider text-muted">Rata-rata / Invoice</span>
+            <span class="text-xs font-semibold uppercase tracking-wider text-muted">ATV</span>
             <div class="w-9 h-9 rounded-2xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
               <i data-lucide="trending-up" class="w-4 h-4"></i>
             </div>
@@ -798,7 +852,7 @@
 
         <div class="glass glass-card-hover rounded-3xl p-5 flex flex-col justify-between gap-3">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-semibold uppercase tracking-wider text-muted">Rata-rata Item / Inv</span>
+            <span class="text-xs font-semibold uppercase tracking-wider text-muted">UPT</span>
             <div class="w-9 h-9 rounded-2xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center">
               <i data-lucide="shopping-bag" class="w-4 h-4"></i>
             </div>
@@ -824,6 +878,43 @@
           </div>
         </div>
       </div>
+
+      <!-- Store Target Bulanan & Target Harian (%) -->
+      <section class="glass rounded-3xl p-4 sm:p-5 space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-9 h-9 rounded-2xl bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+              <i data-lucide="target" class="w-4 h-4"></i>
+            </div>
+            <div>
+              <h2 class="text-sm sm:text-base font-bold">Target Penjualan Toko</h2>
+              <p class="text-xs text-muted">Atur target bulanan toko dan persentase target khusus untuk tiap tanggal (otomatis dipakai di kartu Salesperson)</p>
+            </div>
+          </div>
+
+          <div class="flex items-end gap-2 flex-wrap">
+            <div>
+              <label for="inputStoreTarget" class="block text-[10px] font-semibold uppercase tracking-wider text-muted mb-1">Target Bulanan (Rp)</label>
+              <input id="inputStoreTarget" type="number" inputmode="numeric" min="0" step="100000" placeholder="Contoh: 500000000" class="glass-input rounded-2xl px-3 py-1.5 text-xs sm:text-sm font-semibold tabular-nums w-44 sm:w-52" />
+            </div>
+            <div>
+              <label for="inputTargetDate" class="block text-[10px] font-semibold uppercase tracking-wider text-muted mb-1">Tanggal</label>
+              <input id="inputTargetDate" type="date" class="glass-input rounded-2xl px-3 py-1.5 text-xs sm:text-sm font-semibold tabular-nums" />
+            </div>
+            <div>
+              <label for="inputDailyPct" class="block text-[10px] font-semibold uppercase tracking-wider text-muted mb-1">Target Hari Itu (%)</label>
+              <input id="inputDailyPct" type="number" inputmode="decimal" min="0" max="100" step="0.01" placeholder="4.0" class="glass-input rounded-2xl px-3 py-1.5 text-xs sm:text-sm font-semibold tabular-nums" style="width:98px" />
+            </div>
+            <button id="btnSaveStoreTarget" type="button" class="glass-pill active rounded-full px-4 py-2 text-xs font-semibold flex items-center gap-1.5 cursor-pointer h-[38px]">
+              <i data-lucide="check" class="w-3.5 h-3.5"></i>
+              <span>Simpan Target</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="dailyPctChipsWrap" class="flex items-center gap-1.5 flex-wrap pt-2 border-t border-slate-400/15"></div>
+        <div id="storeTargetSummary" class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t border-slate-400/15"></div>
+      </section>
 
       <!-- Charts Row 1 -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
@@ -943,8 +1034,17 @@
       </div>
     </section>
 
-    <!-- VIEW 3: SALESPERSON CARDS -->
+    <!-- VIEW 2: SALESPERSON CARDS -->
     <section id="view-salespeople" class="view-panel hidden space-y-4">
+      <div class="glass rounded-3xl px-4 sm:px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 text-xs sm:text-sm">
+          <i data-lucide="target" class="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0"></i>
+          <span>Target tanggal <strong id="spTargetDateLabel" class="tabular-nums">-</strong> mengikuti % yang diset di Ringkasan: <strong id="spDailyPctBadge" class="tabular-nums">0%</strong></span>
+        </div>
+        <button type="button" id="btnJumpOverviewTarget" class="glass-pill rounded-full px-3 py-1.5 text-xs font-semibold cursor-pointer">
+          Ubah % Harian →
+        </button>
+      </div>
       <div id="salespersonGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
     </section>
 
@@ -992,7 +1092,7 @@
     </section>
 
     <footer class="text-center text-[11px] text-muted py-2">
-      Sales Dashboard · Diproses 100% lokal di browser. Unggah file Excel baru kapan saja untuk memperbarui data harian.
+      SalesGlass · Diproses 100% lokal di browser. Unggah file Excel baru kapan saja untuk memperbarui data harian.
     </footer>
   </div>
 
@@ -1052,6 +1152,32 @@
     </div>
   </div>
 
+  <!-- Floating Target Progress FAB (Pojok Kanan Bawah) -->
+  <button id="btnTargetFab" type="button" class="target-fab" title="Lihat ringkasan target tercapai & sisa target">
+    <i data-lucide="target" class="w-4 h-4"></i>
+    <span>Target</span>
+    <span id="targetFabBadge" class="target-fab-badge">0%</span>
+  </button>
+
+  <!-- MODAL / POP-UP: Ringkasan Target (Bulanan, Harian, & Per Sales) -->
+  <div id="targetPopupModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/45 backdrop-blur-md">
+    <div class="glass-strong rounded-3xl w-full max-w-2xl max-h-[88vh] flex flex-col overflow-hidden view-panel">
+      <div class="px-5 py-4 border-b border-slate-400/15 flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-muted">Ringkasan Target</span>
+          <h3 class="text-base sm:text-lg font-extrabold tracking-tight">Tercapai &amp; Harus Dicapai</h3>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <input id="popupTargetDate" type="date" class="glass-input rounded-2xl px-2.5 py-1.5 text-xs font-semibold tabular-nums" title="Pilih tanggal untuk cek target harian" />
+          <button id="btnCloseTargetPopup" type="button" class="glass-pill w-9 h-9 rounded-full flex items-center justify-center cursor-pointer" title="Tutup">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+      <div id="targetPopupBody" class="p-4 sm:p-5 overflow-y-auto space-y-4"></div>
+    </div>
+  </div>
+
   <!-- Toast Container -->
   <div id="toastContainer" class="fixed bottom-5 right-5 z-[60] flex flex-col gap-2 pointer-events-none"></div>
 
@@ -1067,7 +1193,16 @@
     // =========================================================================
     const state = {
       datasetName: INITIAL_DATASET_NAME,
+      uploadEpoch: 0,
       allRecords: [...INITIAL_RECORDS],
+      selectedTargetDate: '',
+      targets: {
+        storeMonthly: 0,
+        dailyPct: 3.33,
+        storeUpdatedAt: 0,
+        dailyPctByDate: {}, // { 'YYYY-MM-DD': { pct: number, updatedAt: number } }
+        perSales: {}        // { [spId]: { monthly: number, updatedAt: number } }
+      },
       filteredRecords: [],
       compareRecords: [],
       activeTab: 'overview',
@@ -1450,8 +1585,381 @@
     // =========================================================================
     // 6. RENDERING: KPIs, CHARTS, TABLES, SALESPERSON, PRODUCTS
     // =========================================================================
+    // =========================================================================
+    // 5B. TARGET BULANAN & HARIAN (%) — MODULAR HELPERS
+    // =========================================================================
+    const SALES_CACHE_KEY = 'salesglass_cache_v1';
+    const SALES_TARGETS_KEY = 'salesglass_targets_v1';
+    const SALES_CLOUD_KEY = 'sales_data';
+    let _salesSyncInFlight = false;
+    let _salesSyncQueued = null;
+
+    function getDefaultTargetDate() {
+      const dts = [...new Set(state.allRecords.map(r => r.date))].sort();
+      if (state.selectedTargetDate) return state.selectedTargetDate;
+      if (dts.length) return dts[dts.length - 1];
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    }
+
+    function getDateTargetPct(isoDate) {
+      const byDate = state.targets.dailyPctByDate || {};
+      const entry = isoDate && byDate[isoDate];
+      if (entry && Number.isFinite(Number(entry.pct))) {
+        return { pct: Math.max(0, Math.min(100, Number(entry.pct))), isCustom: true };
+      }
+      return { pct: 0, isCustom: false };
+    }
+
+    function getDailyTargetPct() {
+      const d = getDefaultTargetDate();
+      const info = getDateTargetPct(d);
+      return info.pct;
+    }
+
+    function fmtDateId(iso) {
+      if (!iso || iso.length < 10) return '-';
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+      const m = parseInt(iso.slice(5, 7), 10) - 1;
+      const day = parseInt(iso.slice(8, 10), 10);
+      return `${day} ${months[m] || ''}`;
+    }
+
+    function normalizeTargets(raw) {
+      const src = raw && typeof raw === 'object' ? raw : {};
+      const perSales = {};
+      if (src.perSales && typeof src.perSales === 'object') {
+        Object.entries(src.perSales).forEach(([id, entry]) => {
+          if (typeof entry === 'number') {
+            perSales[id] = { monthly: Math.max(0, entry), updatedAt: 0 };
+          } else if (entry && typeof entry === 'object') {
+            perSales[id] = {
+              monthly: Math.max(0, Number(entry.monthly) || 0),
+              updatedAt: Number(entry.updatedAt) || 0
+            };
+          }
+        });
+      }
+      const dailyPctByDate = {};
+      if (src.dailyPctByDate && typeof src.dailyPctByDate === 'object') {
+        Object.entries(src.dailyPctByDate).forEach(([iso, entry]) => {
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return;
+          if (typeof entry === 'number') {
+            dailyPctByDate[iso] = { pct: Math.max(0, Math.min(100, entry)), updatedAt: 0 };
+          } else if (entry && typeof entry === 'object') {
+            dailyPctByDate[iso] = {
+              pct: Math.max(0, Math.min(100, Number(entry.pct) || 0)),
+              updatedAt: Number(entry.updatedAt) || 0
+            };
+          }
+        });
+      }
+      return {
+        storeMonthly: Math.max(0, Number(src.storeMonthly) || 0),
+        dailyPct: Number.isFinite(Number(src.dailyPct)) && src.dailyPct !== '' && src.dailyPct != null
+          ? Math.max(0, Math.min(100, Number(src.dailyPct)))
+          : 0,
+        storeUpdatedAt: Number(src.storeUpdatedAt) || 0,
+        dailyPctByDate,
+        perSales
+      };
+    }
+
+    function mergeTargets(localT, remoteT) {
+      const l = normalizeTargets(localT);
+      const r = normalizeTargets(remoteT);
+      const useLocalStore = l.storeUpdatedAt >= r.storeUpdatedAt;
+
+      const mergedSales = Object.assign({}, r.perSales);
+      Object.entries(l.perSales).forEach(([id, entry]) => {
+        const rem = mergedSales[id];
+        if (!rem || (entry.updatedAt || 0) >= (rem.updatedAt || 0)) {
+          mergedSales[id] = entry;
+        }
+      });
+
+      const mergedDates = Object.assign({}, r.dailyPctByDate);
+      Object.entries(l.dailyPctByDate).forEach(([iso, entry]) => {
+        const rem = mergedDates[iso];
+        if (!rem || (entry.updatedAt || 0) >= (rem.updatedAt || 0)) {
+          mergedDates[iso] = entry;
+        }
+      });
+
+      return {
+        storeMonthly: useLocalStore ? l.storeMonthly : r.storeMonthly,
+        dailyPct: useLocalStore ? l.dailyPct : r.dailyPct,
+        storeUpdatedAt: Math.max(l.storeUpdatedAt, r.storeUpdatedAt),
+        dailyPctByDate: mergedDates,
+        perSales: mergedSales
+      };
+    }
+
+    function persistSalesLocalCache(updatedAt) {
+      try {
+        localStorage.setItem(SALES_TARGETS_KEY, JSON.stringify(state.targets));
+        localStorage.setItem(SALES_CACHE_KEY, JSON.stringify({
+          data: {
+            datasetName: state.datasetName,
+            uploadEpoch: state.uploadEpoch,
+            targets: state.targets,
+            records: state.allRecords
+          },
+          updatedAt: updatedAt || new Date().toISOString()
+        }));
+      } catch (e) {}
+    }
+
+    function updateTargetFabBadge() {
+      const badge = document.getElementById('targetFabBadge');
+      if (!badge) return;
+      const monthly = Math.max(0, Number(state.targets.storeMonthly) || 0);
+      if (monthly <= 0) { badge.textContent = 'Set'; return; }
+      const revAll = state.allRecords.reduce((s, r) => s + r.amount, 0);
+      badge.textContent = `${((revAll / monthly) * 100).toFixed(0)}%`;
+    }
+
+    function renderDailyPctChips(selectedDate) {
+      const wrap = document.getElementById('dailyPctChipsWrap');
+      if (!wrap) return;
+      const entries = Object.entries(state.targets.dailyPctByDate || {}).sort((a, b) => a[0].localeCompare(b[0]));
+      const totalPct = entries.reduce((s, [, v]) => s + (Number(v.pct) || 0), 0);
+
+      if (!entries.length) {
+        wrap.innerHTML = `<span class="text-[11px] text-muted">Belum ada persentase tanggal yang diatur. Pilih tanggal, isi %, lalu klik <strong>Simpan Target</strong>.</span>`;
+        return;
+      }
+
+      const monthMonth = selectedDate ? selectedDate.slice(0, 7) : '';
+      const monthSum = entries
+        .filter(([iso]) => !monthMonth || iso.slice(0, 7) === monthMonth)
+        .reduce((s, [, v]) => s + (Number(v.pct) || 0), 0);
+
+      wrap.innerHTML = `
+        <span class="text-[10px] font-bold uppercase tracking-wider text-muted mr-1">Total % Bulan:</span>
+        <span class="px-2 py-0.5 rounded-full text-[11px] font-bold tabular-nums ${Math.abs(monthSum - 100) < 0.05 ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : 'bg-amber-500/15 text-amber-600 dark:text-amber-400'}">${monthSum.toFixed(2).replace('.', ',')}% / 100%</span>
+        ${entries.slice(-12).map(([iso, v]) => `
+          <button type="button" class="pct-chip glass-pill ${iso === selectedDate ? 'active' : ''}" data-tdate="${iso}">
+            <span>${fmtDateId(iso)}</span>
+            <span class="opacity-80 tabular-nums">${Number(v.pct).toFixed(1).replace('.', ',')}%</span>
+          </button>
+        `).join('')}
+      `;
+
+      wrap.querySelectorAll('.pct-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.selectedTargetDate = btn.dataset.tdate;
+          const dateInp = document.getElementById('inputTargetDate');
+          const pctInp = document.getElementById('inputDailyPct');
+          if (dateInp) dateInp.value = state.selectedTargetDate;
+          const info = getDateTargetPct(state.selectedTargetDate);
+          if (pctInp) pctInp.value = info.isCustom ? String(info.pct) : '';
+          renderStoreTargetSummary();
+          renderSalespeopleView();
+          renderTargetPopup();
+        });
+      });
+    }
+
+    function renderStoreTargetSummary() {
+      const wrap = document.getElementById('storeTargetSummary');
+      const inpMonthly = document.getElementById('inputStoreTarget');
+      const inpDate = document.getElementById('inputTargetDate');
+      const inpPct = document.getElementById('inputDailyPct');
+      const spPctBadge = document.getElementById('spDailyPctBadge');
+      const spDateLabel = document.getElementById('spTargetDateLabel');
+
+      const selectedDate = getDefaultTargetDate();
+      state.selectedTargetDate = selectedDate;
+
+      const monthlyTarget = Math.max(0, Number(state.targets.storeMonthly) || 0);
+      const dayInfo = getDateTargetPct(selectedDate);
+      const dayPct = dayInfo.pct;
+      const dayTarget = monthlyTarget * (dayPct / 100);
+
+      if (inpMonthly && document.activeElement !== inpMonthly) {
+        inpMonthly.value = monthlyTarget > 0 ? Math.round(monthlyTarget) : '';
+      }
+      if (inpDate && document.activeElement !== inpDate) {
+        inpDate.value = selectedDate;
+      }
+      if (inpPct && document.activeElement !== inpPct) {
+        inpPct.value = dayInfo.isCustom ? String(dayPct) : '';
+      }
+      if (spDateLabel) spDateLabel.textContent = fmtDateId(selectedDate);
+      if (spPctBadge) spPctBadge.textContent = dayInfo.isCustom ? `${dayPct.toFixed(2).replace('.', ',')}%` : 'belum diset';
+
+      renderDailyPctChips(selectedDate);
+      updateTargetFabBadge();
+      if (!wrap) return;
+
+      const monthPrefix = selectedDate ? selectedDate.slice(0, 7) : '';
+      const revMonth = state.allRecords
+        .filter(r => !monthPrefix || r.date.slice(0, 7) === monthPrefix)
+        .reduce((s, r) => s + r.amount, 0);
+      const revDay = state.allRecords
+        .filter(r => r.date === selectedDate)
+        .reduce((s, r) => s + r.amount, 0);
+
+      if (monthlyTarget <= 0) {
+        wrap.innerHTML = `<div class="md:col-span-2 text-xs text-muted">Belum ada target bulanan toko yang diset. Masukkan nominal target bulanan, pilih tanggal &amp; %, lalu klik <strong>Simpan Target</strong>.</div>`;
+        return;
+      }
+
+      const monthPct = (revMonth / monthlyTarget) * 100;
+      const monthRem = monthlyTarget - revMonth;
+      const dayAchPct = dayTarget > 0 ? (revDay / dayTarget) * 100 : 0;
+      const dayRem = dayTarget - revDay;
+
+      wrap.innerHTML = `
+        <div class="rounded-2xl p-3.5 bg-slate-500/5 border border-slate-400/15 space-y-2">
+          <div class="flex items-center justify-between gap-2 text-xs">
+            <span class="font-semibold text-muted uppercase tracking-wider text-[10px]">Bulanan (${monthPrefix || 'Semua'})</span>
+            <span class="font-extrabold tabular-nums ${monthPct >= 100 ? 'text-emerald-600 dark:text-emerald-400' : 'text-sky-600 dark:text-sky-400'}">${monthPct.toFixed(1).replace('.', ',')}%</span>
+          </div>
+          <div class="h-2 rounded-full bg-slate-500/15 overflow-hidden">
+            <div class="h-full rounded-full transition-all duration-500" style="width:${Math.min(100, Math.max(1, monthPct))}%;background:${monthPct >= 100 ? '#10b981' : '#3b82f6'}"></div>
+          </div>
+          <div class="flex items-center justify-between gap-2 text-[11px] text-muted tabular-nums flex-wrap">
+            <span>Tercapai: <strong class="text-secondary">${fmtRp(revMonth)}</strong> / ${fmtRp(monthlyTarget)}</span>
+            <span>${monthRem <= 0 ? `<strong class="text-emerald-600 dark:text-emerald-400">Surplus ${fmtCompactRp(Math.abs(monthRem))}</strong>` : `Harus dicapai: <strong>${fmtCompactRp(monthRem)}</strong>`}</span>
+          </div>
+        </div>
+
+        <div class="rounded-2xl p-3.5 bg-slate-500/5 border border-slate-400/15 space-y-2">
+          <div class="flex items-center justify-between gap-2 text-xs">
+            <span class="font-semibold text-muted uppercase tracking-wider text-[10px]">Harian ${fmtDateId(selectedDate)} (${dayInfo.isCustom ? dayPct.toFixed(2).replace('.', ',') + '%' : 'belum diset'})</span>
+            <span class="font-extrabold tabular-nums ${dayAchPct >= 100 && dayTarget > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-indigo-600 dark:text-indigo-400'}">${dayTarget > 0 ? dayAchPct.toFixed(1).replace('.', ',') + '%' : '-'}</span>
+          </div>
+          <div class="h-2 rounded-full bg-slate-500/15 overflow-hidden">
+            <div class="h-full rounded-full transition-all duration-500" style="width:${dayTarget > 0 ? Math.min(100, Math.max(1, dayAchPct)) : 0}%;background:${dayAchPct >= 100 ? '#10b981' : '#6366f1'}"></div>
+          </div>
+          <div class="flex items-center justify-between gap-2 text-[11px] text-muted tabular-nums flex-wrap">
+            <span>Tercapai: <strong class="text-secondary">${fmtRp(revDay)}</strong>${dayTarget > 0 ? ` / ${fmtRp(dayTarget)}` : ''}</span>
+            <span>${dayTarget > 0 ? (dayRem <= 0 ? `<strong class="text-emerald-600 dark:text-emerald-400">Surplus ${fmtCompactRp(Math.abs(dayRem))}</strong>` : `Kurang: <strong>${fmtCompactRp(dayRem)}</strong>`) : 'Isi % tanggal ini'}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderTargetPopup() {
+      const body = document.getElementById('targetPopupBody');
+      const dateEl = document.getElementById('popupTargetDate');
+      if (!body) return;
+      const selectedDate = getDefaultTargetDate();
+      if (dateEl && document.activeElement !== dateEl) dateEl.value = selectedDate;
+
+      const monthPrefix = selectedDate ? selectedDate.slice(0, 7) : '';
+      const monthlyTarget = Math.max(0, Number(state.targets.storeMonthly) || 0);
+      const dayInfo = getDateTargetPct(selectedDate);
+      const dayTarget = monthlyTarget * (dayInfo.pct / 100);
+
+      const monthRecs = state.allRecords.filter(r => !monthPrefix || r.date.slice(0, 7) === monthPrefix);
+      const dayRecs = state.allRecords.filter(r => r.date === selectedDate);
+      const revMonth = monthRecs.reduce((s, r) => s + r.amount, 0);
+      const revDay = dayRecs.reduce((s, r) => s + r.amount, 0);
+
+      const mPct = monthlyTarget > 0 ? (revMonth / monthlyTarget) * 100 : 0;
+      const mRem = monthlyTarget - revMonth;
+      const dPct = dayTarget > 0 ? (revDay / dayTarget) * 100 : 0;
+      const dRem = dayTarget - revDay;
+
+      // Aggregate per-sales month & day
+      const spMap = new Map();
+      state.allRecords.forEach(r => {
+        if (!spMap.has(r.spId)) spMap.set(r.spId, { id: r.spId, name: r.spName, mAmt: 0, dAmt: 0 });
+        const st = spMap.get(r.spId);
+        if (!monthPrefix || r.date.slice(0, 7) === monthPrefix) st.mAmt += r.amount;
+        if (r.date === selectedDate) st.dAmt += r.amount;
+      });
+      const spList = [...spMap.values()].sort((a, b) => b.mAmt - a.mAmt);
+
+      const spHtml = spList.length
+        ? spList.map((sp, i) => {
+            const color = SP_COLORS[i % SP_COLORS.length];
+            const entry = state.targets.perSales && state.targets.perSales[sp.id];
+            const spM = entry ? Math.max(0, Number(entry.monthly) || 0) : 0;
+            const spD = spM * (dayInfo.pct / 100);
+            const spMPct = spM > 0 ? (sp.mAmt / spM) * 100 : 0;
+            const spDPct = spD > 0 ? (sp.dAmt / spD) * 100 : 0;
+            return `
+              <div class="rounded-2xl p-3 bg-slate-500/5 border border-slate-400/15 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${color}"></span>
+                    <span class="font-bold text-xs sm:text-sm truncate">${esc(sp.name)}</span>
+                  </div>
+                  <span class="text-[11px] font-bold tabular-nums ${spM > 0 && spMPct >= 100 ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted'}">
+                    ${spM > 0 ? `${spMPct.toFixed(1).replace('.', ',')}% bln` : 'Belum diset'}
+                  </span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] tabular-nums">
+                  <div class="rounded-xl p-2 bg-slate-500/5">
+                    <div class="text-[10px] uppercase tracking-wider text-muted font-semibold">Bulanan</div>
+                    <div class="font-bold mt-0.5">${fmtRp(sp.mAmt)}${spM > 0 ? ` <span class="text-muted font-normal">/ ${fmtCompactRp(spM)}</span>` : ''}</div>
+                    ${spM > 0 ? `<div class="mt-0.5 ${spM - sp.mAmt <= 0 ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-muted'}">${spM - sp.mAmt <= 0 ? `Surplus ${fmtCompactRp(sp.mAmt - spM)}` : `Kurang ${fmtCompactRp(spM - sp.mAmt)}`}</div>` : ''}
+                  </div>
+                  <div class="rounded-xl p-2 bg-slate-500/5">
+                    <div class="text-[10px] uppercase tracking-wider text-muted font-semibold">Harian ${fmtDateId(selectedDate)} (${dayInfo.isCustom ? dayInfo.pct.toFixed(1).replace('.', ',') + '%' : '0%'})</div>
+                    <div class="font-bold mt-0.5">${fmtRp(sp.dAmt)}${spD > 0 ? ` <span class="text-muted font-normal">/ ${fmtCompactRp(spD)}</span>` : ''}</div>
+                    ${spD > 0 ? `<div class="mt-0.5 ${spD - sp.dAmt <= 0 ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-muted'}">${spDPct.toFixed(0)}% · ${spD - sp.dAmt <= 0 ? `Surplus ${fmtCompactRp(sp.dAmt - spD)}` : `Kurang ${fmtCompactRp(spD - sp.dAmt)}`}</div>` : ''}
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('')
+        : `<div class="text-xs text-muted">Belum ada data salesperson.</div>`;
+
+      body.innerHTML = `
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="rounded-2xl p-3.5 bg-slate-500/5 border border-slate-400/15 space-y-2">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-bold uppercase tracking-wider text-[10px] text-muted">Target Bulanan Toko</span>
+              <span class="font-extrabold tabular-nums ${mPct >= 100 && monthlyTarget > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-sky-600 dark:text-sky-400'}">${monthlyTarget > 0 ? mPct.toFixed(1).replace('.', ',') + '%' : '-'}</span>
+            </div>
+            <div class="h-2 rounded-full bg-slate-500/15 overflow-hidden">
+              <div class="h-full rounded-full" style="width:${monthlyTarget > 0 ? Math.min(100, Math.max(1, mPct)) : 0}%;background:${mPct >= 100 ? '#10b981' : '#3b82f6'}"></div>
+            </div>
+            <div class="text-xs font-bold tabular-nums">${fmtRp(revMonth)} <span class="text-muted font-normal">/ ${monthlyTarget > 0 ? fmtRp(monthlyTarget) : 'belum diset'}</span></div>
+            ${monthlyTarget > 0 ? `<div class="text-[11px] tabular-nums ${mRem <= 0 ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-muted'}">${mRem <= 0 ? `Surplus ${fmtRp(Math.abs(mRem))}` : `Harus dicapai: ${fmtRp(mRem)}`}</div>` : ''}
+          </div>
+
+          <div class="rounded-2xl p-3.5 bg-slate-500/5 border border-slate-400/15 space-y-2">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-bold uppercase tracking-wider text-[10px] text-muted">Target ${fmtDateId(selectedDate)} (${dayInfo.isCustom ? dayInfo.pct.toFixed(2).replace('.', ',') + '%' : 'belum diset'})</span>
+              <span class="font-extrabold tabular-nums ${dPct >= 100 && dayTarget > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-indigo-600 dark:text-indigo-400'}">${dayTarget > 0 ? dPct.toFixed(1).replace('.', ',') + '%' : '-'}</span>
+            </div>
+            <div class="h-2 rounded-full bg-slate-500/15 overflow-hidden">
+              <div class="h-full rounded-full" style="width:${dayTarget > 0 ? Math.min(100, Math.max(1, dPct)) : 0}%;background:${dPct >= 100 ? '#10b981' : '#6366f1'}"></div>
+            </div>
+            <div class="text-xs font-bold tabular-nums">${fmtRp(revDay)} <span class="text-muted font-normal">/ ${dayTarget > 0 ? fmtRp(dayTarget) : 'belum diset'}</span></div>
+            ${dayTarget > 0 ? `<div class="text-[11px] tabular-nums ${dRem <= 0 ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-muted'}">${dRem <= 0 ? `Surplus ${fmtRp(Math.abs(dRem))}` : `Harus dicapai: ${fmtRp(dRem)}`}</div>` : ''}
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-muted">Target per Salesperson</div>
+          ${spHtml}
+        </div>
+      `;
+    }
+
+    function openTargetPopup() {
+      renderTargetPopup();
+      const modal = document.getElementById('targetPopupModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeTargetPopup() {
+      const modal = document.getElementById('targetPopupModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
     function renderAll() {
       renderKPIs();
+      renderStoreTargetSummary();
       try { renderCharts(); } catch (e) {}
       renderTransactionsTable();
       renderSalespeopleView();
@@ -1859,6 +2367,11 @@
         const cmpSp = cmpMap.get(sp.id) || { amt: 0, invs: new Set(), units: 0 };
         const cmpAtv = cmpSp.invs.size ? cmpSp.amt / cmpSp.invs.size : 0;
         const cmpItemStats = calcAvgItemsPerInv(cmpSp.invs);
+        const dailyPctGlobal = getDailyTargetPct();
+        const spTargetEntry = state.targets.perSales && state.targets.perSales[sp.id];
+        const spTargetMonthly = spTargetEntry ? Math.max(0, Number(spTargetEntry.monthly) || 0) : 0;
+        const spTargetDaily = spTargetMonthly * (dailyPctGlobal / 100);
+        const spTargetPct = spTargetMonthly > 0 ? (sp.amt / spTargetMonthly) * 100 : 0;
 
         return `<div class="glass glass-card-hover rounded-3xl p-5 space-y-4">
           <div class="flex items-start justify-between gap-3">
@@ -1907,6 +2420,28 @@
             </div>
           </div>
 
+          <div class="rounded-2xl p-3 bg-slate-500/5 border border-slate-400/15 space-y-2">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-muted">Target Bulanan Sales</span>
+              <span class="text-[11px] font-bold tabular-nums ${spTargetMonthly > 0 ? (spTargetPct >= 100 ? 'text-emerald-600 dark:text-emerald-400' : 'text-indigo-600 dark:text-indigo-400') : 'text-muted'}">
+                ${spTargetMonthly > 0 ? `${spTargetPct.toFixed(1).replace('.', ',')}% tercapai` : 'Belum diset'}
+              </span>
+            </div>
+            <div class="target-input-row">
+              <input type="number" inputmode="numeric" min="0" step="100000" class="sp-target-input glass-input rounded-xl px-2.5 py-1.5 text-xs font-semibold tabular-nums" data-sp-id="${esc(sp.id)}" value="${spTargetMonthly > 0 ? Math.round(spTargetMonthly) : ''}" placeholder="Target Rp / bulan" />
+              <button type="button" class="sp-target-save-btn glass-pill rounded-full px-3 py-1.5 text-[11px] font-semibold cursor-pointer" data-sp-id="${esc(sp.id)}">Simpan</button>
+            </div>
+            ${spTargetMonthly > 0 ? `
+              <div class="h-1.5 rounded-full bg-slate-500/15 overflow-hidden">
+                <div class="h-full rounded-full transition-all duration-500" style="width:${Math.min(100, Math.max(1, spTargetPct))}%;background:${spTargetPct >= 100 ? '#10b981' : color}"></div>
+              </div>
+              <div class="flex items-center justify-between gap-2 text-[11px] text-muted tabular-nums flex-wrap">
+                <span>${fmtDateId(getDefaultTargetDate())} (${dailyPctGlobal.toFixed(2).replace('.', ',')}%): <strong class="text-secondary">${fmtRp(spTargetDaily)}</strong></span>
+                <span>${spTargetMonthly - sp.amt <= 0 ? `<strong class="text-emerald-600 dark:text-emerald-400">Surplus ${fmtCompactRp(sp.amt - spTargetMonthly)}</strong>` : `Kurang ${fmtCompactRp(spTargetMonthly - sp.amt)}`}</span>
+              </div>
+            ` : ''}
+          </div>
+
           <div class="text-xs text-muted flex items-center justify-between gap-2 pt-1 border-t border-slate-400/15">
             <span class="truncate">Terlaris: <strong class="text-secondary">${esc(topProd ? topProd[0] : '-')}</strong></span>
             <span class="whitespace-nowrap tabular-nums">${sp.units} unit ${deltaBadgeHtml(sp.units, cmpSp.units)}</span>
@@ -1921,6 +2456,18 @@
           syncFilterOptions();
           applyFilters();
           switchTab('transactions');
+        });
+      });
+
+      grid.querySelectorAll('.sp-target-save-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const spId = btn.dataset.spId;
+          const inp = grid.querySelector(`.sp-target-input[data-sp-id="${CSS.escape(spId)}"]`);
+          const val = Math.max(0, Number(inp ? inp.value : 0) || 0);
+          state.targets.perSales[spId] = { monthly: val, updatedAt: Date.now() };
+          persistSalesLocalCache();
+          renderSalespeopleView();
+          queueSalesSync({ replaceRecords: false, toastMsg: `Target sales disimpan (${fmtCompactRp(val)}/bln)` });
         });
       });
     }
@@ -2140,6 +2687,7 @@
           }
           state.allRecords = parsed;
           state.datasetName = file.name;
+          state.uploadEpoch = Date.now();
           state.productCatFilter = 'ALL';
           state.productSearch = '';
           const pInput = document.getElementById('productSearchInput');
@@ -2150,34 +2698,16 @@
           status.className = 'text-xs rounded-2xl px-3.5 py-2.5 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-medium';
           status.textContent = `Berhasil memuat ${parsed.length} baris dari ${file.name}!`;
           showToast(`${file.name} berhasil dimuat (${parsed.length} baris)`, 'success');
-          try {
-            localStorage.setItem('salesglass_cache_v1', JSON.stringify({
-              data: { datasetName: file.name, records: parsed },
-              updatedAt: new Date().toISOString()
-            }));
-          } catch (e) {}
-          if (isSalesCloudEnabled()) {
-            setSalesSyncStatus('saving', 'Menyimpan Sheets...');
-            showToast('Menyimpan data penjualan ke Google Sheets...', 'info');
-            window.OPS_SYNC.save('sales_data', {
-              datasetName: file.name,
-              records: parsed
-            }).then(res => {
-              if (res && res.ok) {
-                const jam = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-                setSalesSyncStatus('ok', `Tersinkron • ${jam}`);
-                showToast('Tersinkron ke Google Sheets!', 'success');
-              } else if (!res || !res.skipped) {
-                setSalesSyncStatus('error', 'Gagal sync');
-                showToast('Gagal sync ke Google Sheets', 'error');
-              }
-            });
-          }
+          queueSalesSync({ replaceRecords: true, toastMsg: 'Data penjualan tersinkron ke Google Sheets!' });
           setTimeout(closeUploadModal, 700);
         } catch (err) {
           status.className = 'text-xs rounded-2xl px-3.5 py-2.5 bg-rose-500/15 text-rose-500 font-medium';
           status.textContent = 'Gagal membaca file: ' + err.message;
         }
+      };
+      reader.onerror = () => {
+        status.className = 'text-xs rounded-2xl px-3.5 py-2.5 bg-rose-500/15 text-rose-500 font-medium';
+        status.textContent = 'Gagal membuka file yang dipilih.';
       };
       reader.readAsArrayBuffer(file);
     }
@@ -2236,12 +2766,96 @@
     }
 
     function setSalesSyncStatus(mode, text) {
+      const pill = document.getElementById('syncStatusPill');
       const dot = document.getElementById('syncStatusDot');
       const txt = document.getElementById('syncStatusText');
       if (!dot || !txt) return;
       const colors = { loading: '#0ea5e9', saving: '#f59e0b', ok: '#10b981', error: '#f43f5e', idle: '#94a3b8' };
       dot.style.backgroundColor = colors[mode] || '#94a3b8';
       txt.textContent = text;
+      if (pill) {
+        const canRetry = mode === 'error' || mode === 'idle';
+        pill.classList.toggle('is-clickable', canRetry);
+        pill.title = canRetry ? 'Ketuk untuk sinkron ulang dengan Google Sheets' : '';
+      }
+    }
+
+    async function fetchSalesCloudRecord() {
+      const cfg = window.OPS_SYNC_CONFIG;
+      const qs = new URLSearchParams({ action: 'get', key: SALES_CLOUD_KEY, _t: String(Date.now()) });
+      if (cfg.PIN) qs.set('pin', cfg.PIN);
+      const res = await fetch(`${cfg.URL}?${qs.toString()}`, { method: 'GET' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const json = await res.json();
+      if (!json || !json.ok) throw new Error((json && json.error) || 'Respon tidak valid');
+      return json;
+    }
+
+    function queueSalesSync(opts) {
+      _salesSyncQueued = Object.assign(_salesSyncQueued || {}, opts, {
+        replaceRecords: !!((_salesSyncQueued && _salesSyncQueued.replaceRecords) || (opts && opts.replaceRecords))
+      });
+      if (!_salesSyncInFlight) drainSalesSyncQueue();
+    }
+
+    async function drainSalesSyncQueue() {
+      if (_salesSyncInFlight || !_salesSyncQueued) return;
+      _salesSyncInFlight = true;
+      while (_salesSyncQueued) {
+        const job = _salesSyncQueued;
+        _salesSyncQueued = null;
+        await executeSalesSyncJob(job);
+      }
+      _salesSyncInFlight = false;
+    }
+
+    async function executeSalesSyncJob(job) {
+      persistSalesLocalCache();
+      if (!isSalesCloudEnabled()) {
+        setSalesSyncStatus('idle', 'Lokal saja');
+        if (job.toastMsg) showToast(job.toastMsg, 'success');
+        return;
+      }
+      setSalesSyncStatus('saving', 'Menggabungkan & sync...');
+      try {
+        // Pull → Merge → Push agar target per-sales & file Excel terbaru dari HP lain tidak saling menimpa
+        try {
+          const remote = await fetchSalesCloudRecord();
+          if (remote && remote.found && remote.data) {
+            const rData = remote.data;
+            if (rData.targets) {
+              state.targets = mergeTargets(state.targets, rData.targets);
+            }
+            const rEpoch = Number(rData.uploadEpoch) || 0;
+            if (!job.replaceRecords && rEpoch > state.uploadEpoch && Array.isArray(rData.records) && rData.records.length) {
+              state.allRecords = rData.records.map(r => Object.assign({}, r, { cat: categorize(r.item, r.sku) }));
+              state.datasetName = rData.datasetName || state.datasetName;
+              state.uploadEpoch = rEpoch;
+              syncFilterOptions();
+              applyFilters();
+            }
+          }
+        } catch (pullErr) {
+          console.warn('[sales.html] pre-push pull skipped:', pullErr);
+        }
+
+        const payload = {
+          datasetName: state.datasetName,
+          uploadEpoch: state.uploadEpoch,
+          targets: state.targets,
+          records: state.allRecords
+        };
+        const res = await window.OPS_SYNC.save(SALES_CLOUD_KEY, payload);
+        if (!res || !res.ok) throw new Error((res && res.error) || 'Gagal sync');
+        persistSalesLocalCache(res.updatedAt);
+        const jam = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+        setSalesSyncStatus('ok', `Tersinkron • ${jam}`);
+        if (job.toastMsg) showToast(job.toastMsg, 'success');
+      } catch (err) {
+        console.warn('[sales.html] save error:', err);
+        setSalesSyncStatus('error', 'Gagal sync • ketuk ulang');
+        showToast('Gagal sync ke Google Sheets (tersimpan lokal)', 'error');
+      }
     }
 
     function init() {
@@ -2417,14 +3031,9 @@
         resetFilters();
         closeUploadModal();
         showToast('Data dikosongkan', 'info');
-        try { localStorage.removeItem('salesglass_cache_v1'); } catch (e) {}
-        if (isSalesCloudEnabled()) {
-          setSalesSyncStatus('saving', 'Mengosongkan...');
-          window.OPS_SYNC.save('sales_data', { datasetName: INITIAL_DATASET_NAME, records: [] }).then(res => {
-            if (res && res.ok) setSalesSyncStatus('idle', 'Sheets kosong');
-            else setSalesSyncStatus('error', 'Gagal sync');
-          });
-        }
+        state.uploadEpoch = Date.now();
+        persistSalesLocalCache();
+        queueSalesSync({ replaceRecords: true, toastMsg: 'Data transaksi dikosongkan (target tetap tersimpan)' });
       });
 
       // Initial render
@@ -2434,46 +3043,102 @@
       syncFilterOptions();
       applyFilters();
 
-      // Muat instan dari cache lokal agar saat dibuka di HP data langsung muncul
+      // Store Target & Per-Date % controls
+      document.getElementById('inputTargetDate').addEventListener('change', (e) => {
+        state.selectedTargetDate = e.target.value;
+        const info = getDateTargetPct(state.selectedTargetDate);
+        document.getElementById('inputDailyPct').value = info.isCustom ? String(info.pct) : '';
+        renderStoreTargetSummary();
+        renderSalespeopleView();
+        renderTargetPopup();
+      });
+
+      document.getElementById('btnSaveStoreTarget').addEventListener('click', () => {
+        const monthly = Math.max(0, Number(document.getElementById('inputStoreTarget').value) || 0);
+        const tDate = document.getElementById('inputTargetDate').value || getDefaultTargetDate();
+        const pctRaw = document.getElementById('inputDailyPct').value;
+        const now = Date.now();
+
+        state.targets.storeMonthly = monthly;
+        state.targets.storeUpdatedAt = now;
+        state.selectedTargetDate = tDate;
+
+        if (pctRaw !== '' && tDate) {
+          const pct = Math.max(0, Math.min(100, Number(pctRaw) || 0));
+          if (!state.targets.dailyPctByDate) state.targets.dailyPctByDate = {};
+          state.targets.dailyPctByDate[tDate] = { pct, updatedAt: now };
+        }
+
+        persistSalesLocalCache();
+        renderStoreTargetSummary();
+        renderSalespeopleView();
+        renderTargetPopup();
+        const labelPct = pctRaw !== '' ? ` · ${fmtDateId(tDate)}: ${Number(pctRaw)}%` : '';
+        queueSalesSync({ replaceRecords: false, toastMsg: `Target disimpan (${fmtCompactRp(monthly)}${labelPct})` });
+      });
+
+      // Floating Target FAB & Pop-up
+      document.getElementById('btnTargetFab').addEventListener('click', openTargetPopup);
+      document.getElementById('btnCloseTargetPopup').addEventListener('click', closeTargetPopup);
+      document.getElementById('targetPopupModal').addEventListener('click', (e) => {
+        if (e.target.id === 'targetPopupModal') closeTargetPopup();
+      });
+      document.getElementById('popupTargetDate').addEventListener('change', (e) => {
+        state.selectedTargetDate = e.target.value;
+        renderStoreTargetSummary();
+        renderSalespeopleView();
+        renderTargetPopup();
+      });
+
+      document.getElementById('btnJumpOverviewTarget').addEventListener('click', () => {
+        switchTab('overview');
+        const el = document.getElementById('inputDailyPct');
+        if (el) { el.focus(); el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+      });
+
+      document.getElementById('syncStatusPill').addEventListener('click', () => {
+        if (!document.getElementById('syncStatusPill').classList.contains('is-clickable')) return;
+        loadSalesFromCloud();
+      });
+
+      window.addEventListener('online', () => {
+        loadSalesFromCloud();
+      });
+
       function applySalesCloudData(data) {
-        if (!data || !Array.isArray(data.records) || !data.records.length) return false;
-        state.allRecords = data.records.map(r => Object.assign({}, r, { cat: categorize(r.item, r.sku) }));
-        state.datasetName = data.datasetName || 'Google Sheets';
-        const dts = [...new Set(state.allRecords.map(r => r.date))].sort();
-        state.filters.dateStart = dts[0] || '';
-        state.filters.dateEnd = dts[dts.length - 1] || '';
-        syncFilterOptions();
-        applyFilters();
-        return true;
+        if (!data) return false;
+        if (data.targets) {
+          state.targets = mergeTargets(state.targets, data.targets);
+        }
+        if (Number(data.uploadEpoch)) {
+          state.uploadEpoch = Math.max(state.uploadEpoch, Number(data.uploadEpoch));
+        }
+        const hasRecs = Array.isArray(data.records) && data.records.length > 0;
+        if (hasRecs) {
+          state.allRecords = data.records.map(r => Object.assign({}, r, { cat: categorize(r.item, r.sku) }));
+          state.datasetName = data.datasetName || 'Google Sheets';
+          const dts = [...new Set(state.allRecords.map(r => r.date))].sort();
+          state.filters.dateStart = dts[0] || '';
+          state.filters.dateEnd = dts[dts.length - 1] || '';
+          syncFilterOptions();
+          applyFilters();
+          return true;
+        }
+        renderStoreTargetSummary();
+        renderSalespeopleView();
+        return false;
       }
 
-      try {
-        const cachedRaw = localStorage.getItem('salesglass_cache_v1');
-        if (cachedRaw) {
-          const cached = JSON.parse(cachedRaw);
-          if (cached && cached.data && applySalesCloudData(cached.data)) {
-            setSalesSyncStatus('idle', 'Cache lokal');
-          }
+      function loadSalesFromCloud() {
+        if (!isSalesCloudEnabled()) {
+          setSalesSyncStatus('idle', 'Lokal saja');
+          return;
         }
-      } catch (e) {}
-
-      // Muat data penjualan terbaru dari Google Sheets (anti-cache timestamp)
-      if (isSalesCloudEnabled()) {
         setSalesSyncStatus('loading', 'Memuat Sheets...');
-        const cfg = window.OPS_SYNC_CONFIG;
-        const qs = new URLSearchParams({ action: 'get', key: 'sales_data', _t: String(Date.now()) });
-        if (cfg.PIN) qs.set('pin', cfg.PIN);
-        fetch(`${cfg.URL}?${qs.toString()}`, { method: 'GET' })
-          .then(res => {
-            if (!res.ok) throw new Error('HTTP ' + res.status);
-            return res.json();
-          })
+        fetchSalesCloudRecord()
           .then(json => {
-            if (!json || !json.ok) throw new Error((json && json.error) || 'Respon tidak valid');
             if (json.found && json.data && applySalesCloudData(json.data)) {
-              try {
-                localStorage.setItem('salesglass_cache_v1', JSON.stringify({ data: json.data, updatedAt: json.updatedAt }));
-              } catch (e) {}
+              persistSalesLocalCache(json.updatedAt);
               const jam = json.updatedAt
                 ? new Date(json.updatedAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
                 : new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
@@ -2485,11 +3150,27 @@
           })
           .catch(err => {
             console.warn('[sales.html] load error:', err);
-            setSalesSyncStatus('error', 'Gagal muat Sheets');
+            setSalesSyncStatus('error', 'Gagal muat • ketuk ulang');
           });
-      } else {
-        setSalesSyncStatus('idle', 'Lokal saja');
       }
+
+      // Muat target tersimpan & cache lokal secara instan saat dibuka di HP
+      try {
+        const savedTargets = localStorage.getItem(SALES_TARGETS_KEY);
+        if (savedTargets) state.targets = normalizeTargets(JSON.parse(savedTargets));
+      } catch (e) {}
+      try {
+        const cachedRaw = localStorage.getItem(SALES_CACHE_KEY);
+        if (cachedRaw) {
+          const cached = JSON.parse(cachedRaw);
+          if (cached && cached.data && applySalesCloudData(cached.data)) {
+            setSalesSyncStatus('idle', 'Cache lokal');
+          }
+        }
+      } catch (e) {}
+
+      renderStoreTargetSummary();
+      loadSalesFromCloud();
     }
 
     document.addEventListener('DOMContentLoaded', init);
