@@ -22,7 +22,7 @@
 
     /* Display & Layout */
     .block { display: block; }
-    .hidden { display: none; }
+    .hidden { display: none !important; }
     .flex { display: flex; }
     .inline-flex { display: inline-flex; }
     .grid { display: grid; }
@@ -579,6 +579,272 @@
       font-size: 11px; font-weight: 600;
       cursor: pointer;
     }
+    /* Dedicated Target Summary Pop-up Styling (Crisp on Mobile & Desktop) */
+    .tp-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(2, 6, 23, 0.45);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    .tp-overlay.open { display: flex; }
+    .tp-sheet {
+      width: 100%;
+      max-width: 640px;
+      max-height: 86vh;
+      display: flex;
+      flex-direction: column;
+      border-radius: 28px;
+      overflow: hidden;
+    }
+    .tp-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--glass-border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .tp-eyebrow {
+      display: block;
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+    .tp-title {
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+    .tp-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .tp-date-input {
+      height: 36px;
+      padding: 0 10px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+    .tp-close-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 9999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .tp-body {
+      padding: 18px 20px 22px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .tp-section-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+    .tp-store-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .tp-card {
+      padding: 15px 16px;
+      border-radius: 20px;
+      background: var(--table-stripe);
+      border: 1px solid var(--glass-border-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .tp-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .tp-card-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+    }
+    .tp-pct-pill {
+      padding: 2px 8px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      background: rgba(99, 102, 241, 0.14);
+      color: #4f46e5;
+    }
+    html.dark .tp-pct-pill { color: #a5b4fc; background: rgba(99, 102, 241, 0.22); }
+    .tp-pct-pill.done { background: rgba(16, 185, 129, 0.16); color: #059669; }
+    html.dark .tp-pct-pill.done { color: #6ee7b7; background: rgba(16, 185, 129, 0.22); }
+    .tp-bar-track {
+      width: 100%;
+      height: 7px;
+      border-radius: 9999px;
+      background: rgba(148, 163, 184, 0.22);
+      overflow: hidden;
+    }
+    .tp-bar-fill {
+      height: 100%;
+      border-radius: 9999px;
+      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .tp-value {
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-primary);
+      line-height: 1.25;
+    }
+    .tp-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.4;
+    }
+    .tp-rem {
+      font-size: 12px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-secondary);
+    }
+    .tp-rem.done { color: #059669; }
+    html.dark .tp-rem.done { color: #34d399; }
+
+    .tp-sales-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .tp-sales-card {
+      padding: 14px 15px;
+      border-radius: 18px;
+      background: var(--table-stripe);
+      border: 1px solid var(--glass-border-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .tp-sales-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .tp-sales-name-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .tp-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 9999px;
+      flex-shrink: 0;
+    }
+    .tp-sales-name {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .tp-sales-metrics {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .tp-metric-box {
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: var(--input-bg);
+      border: 1px solid var(--glass-border-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .tp-metric-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+    }
+    .tp-metric-val {
+      font-size: 13.5px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-primary);
+    }
+    .tp-metric-target {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+    @media (max-width: 640px) {
+      .tp-overlay {
+        padding: 12px;
+        align-items: flex-end;
+      }
+      .tp-sheet {
+        max-height: 82vh;
+        border-radius: 26px;
+      }
+      .tp-header {
+        padding: 14px 16px;
+      }
+      .tp-body {
+        padding: 14px 16px 20px;
+        gap: 14px;
+      }
+      .tp-store-grid {
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+      .tp-sales-metrics {
+        grid-template-columns: 1fr;
+        gap: 8px;
+      }
+      .tp-header-actions {
+        width: 100%;
+        justify-content: space-between;
+      }
+      .tp-date-input {
+        flex: 1;
+        height: 40px;
+        font-size: 14px !important;
+      }
+    }
+
     .pct-chip.active {
       background: var(--pill-active-bg);
       color: var(--pill-active-text);
@@ -614,7 +880,7 @@
         </div>
         <div class="min-w-0">
           <div class="flex items-center gap-2 flex-wrap">
-            <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">SalesGlass</h1>
+            <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">Sales Dashboard Digimap Basuki Rahmat Tulungagung</h1>
             <span id="datasetBadge" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium glass-pill">
               <span id="datasetDot" class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
               <span id="datasetName">Belum ada file</span>
@@ -1092,7 +1358,7 @@
     </section>
 
     <footer class="text-center text-[11px] text-muted py-2">
-      SalesGlass · Diproses 100% lokal di browser. Unggah file Excel baru kapan saja untuk memperbarui data harian.
+      Sales Dashboard Digimap Basuki Rahmat Tulungagung · Diproses 100% lokal di browser. Unggah file Excel baru kapan saja untuk memperbarui data harian.
     </footer>
   </div>
 
@@ -1160,21 +1426,21 @@
   </button>
 
   <!-- MODAL / POP-UP: Ringkasan Target (Bulanan, Harian, & Per Sales) -->
-  <div id="targetPopupModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/45 backdrop-blur-md">
-    <div class="glass-strong rounded-3xl w-full max-w-2xl max-h-[88vh] flex flex-col overflow-hidden view-panel">
-      <div class="px-5 py-4 border-b border-slate-400/15 flex items-center justify-between gap-3">
-        <div class="min-w-0">
-          <span class="text-[11px] font-bold uppercase tracking-wider text-muted">Ringkasan Target</span>
-          <h3 class="text-base sm:text-lg font-extrabold tracking-tight">Tercapai &amp; Harus Dicapai</h3>
+  <div id="targetPopupModal" class="tp-overlay" aria-hidden="true">
+    <div class="glass-strong tp-sheet view-panel" role="dialog" aria-modal="true" aria-label="Ringkasan Target">
+      <div class="tp-header">
+        <div>
+          <span class="tp-eyebrow">Ringkasan Target</span>
+          <h3 class="tp-title">Tercapai &amp; Harus Dicapai</h3>
         </div>
-        <div class="flex items-center gap-2 shrink-0">
-          <input id="popupTargetDate" type="date" class="glass-input rounded-2xl px-2.5 py-1.5 text-xs font-semibold tabular-nums" title="Pilih tanggal untuk cek target harian" />
-          <button id="btnCloseTargetPopup" type="button" class="glass-pill w-9 h-9 rounded-full flex items-center justify-center cursor-pointer" title="Tutup">
+        <div class="tp-header-actions">
+          <input id="popupTargetDate" type="date" class="glass-input tp-date-input" title="Pilih tanggal untuk cek target harian" />
+          <button id="btnCloseTargetPopup" type="button" class="glass-pill tp-close-btn" title="Tutup">
             <i data-lucide="x" class="w-4 h-4"></i>
           </button>
         </div>
       </div>
-      <div id="targetPopupBody" class="p-4 sm:p-5 overflow-y-auto space-y-4"></div>
+      <div id="targetPopupBody" class="tp-body"></div>
     </div>
   </div>
 
@@ -1864,7 +2130,6 @@
       const dPct = dayTarget > 0 ? (revDay / dayTarget) * 100 : 0;
       const dRem = dayTarget - revDay;
 
-      // Aggregate per-sales month & day
       const spMap = new Map();
       state.allRecords.forEach(r => {
         if (!spMap.has(r.spId)) spMap.set(r.spId, { id: r.spId, name: r.spName, mAmt: 0, dAmt: 0 });
@@ -1882,64 +2147,74 @@
             const spD = spM * (dayInfo.pct / 100);
             const spMPct = spM > 0 ? (sp.mAmt / spM) * 100 : 0;
             const spDPct = spD > 0 ? (sp.dAmt / spD) * 100 : 0;
+            const spMRem = spM - sp.mAmt;
+            const spDRem = spD - sp.dAmt;
+
             return `
-              <div class="rounded-2xl p-3 bg-slate-500/5 border border-slate-400/15 space-y-2">
-                <div class="flex items-center justify-between gap-2">
-                  <div class="flex items-center gap-2 min-w-0">
-                    <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${color}"></span>
-                    <span class="font-bold text-xs sm:text-sm truncate">${esc(sp.name)}</span>
+              <div class="tp-sales-card">
+                <div class="tp-sales-head">
+                  <div class="tp-sales-name-wrap">
+                    <span class="tp-dot" style="background:${color}"></span>
+                    <span class="tp-sales-name">${esc(sp.name)}</span>
                   </div>
-                  <span class="text-[11px] font-bold tabular-nums ${spM > 0 && spMPct >= 100 ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted'}">
-                    ${spM > 0 ? `${spMPct.toFixed(1).replace('.', ',')}% bln` : 'Belum diset'}
+                  <span class="tp-pct-pill ${spM > 0 && spMPct >= 100 ? 'done' : ''}">
+                    ${spM > 0 ? `${spMPct.toFixed(1).replace('.', ',')}%` : 'Belum diset'}
                   </span>
                 </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] tabular-nums">
-                  <div class="rounded-xl p-2 bg-slate-500/5">
-                    <div class="text-[10px] uppercase tracking-wider text-muted font-semibold">Bulanan</div>
-                    <div class="font-bold mt-0.5">${fmtRp(sp.mAmt)}${spM > 0 ? ` <span class="text-muted font-normal">/ ${fmtCompactRp(spM)}</span>` : ''}</div>
-                    ${spM > 0 ? `<div class="mt-0.5 ${spM - sp.mAmt <= 0 ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-muted'}">${spM - sp.mAmt <= 0 ? `Surplus ${fmtCompactRp(sp.mAmt - spM)}` : `Kurang ${fmtCompactRp(spM - sp.mAmt)}`}</div>` : ''}
+                <div class="tp-sales-metrics">
+                  <div class="tp-metric-box">
+                    <span class="tp-metric-label">Bulanan</span>
+                    <span class="tp-metric-val">${fmtRp(sp.mAmt)}</span>
+                    <span class="tp-metric-target">${spM > 0 ? `Target: ${fmtCompactRp(spM)}` : 'Target belum diset'}</span>
+                    ${spM > 0 ? `<span class="tp-rem ${spMRem <= 0 ? 'done' : ''}" style="font-size:11px">${spMRem <= 0 ? `Surplus ${fmtCompactRp(Math.abs(spMRem))}` : `Kurang ${fmtCompactRp(spMRem)}`}</span>` : ''}
                   </div>
-                  <div class="rounded-xl p-2 bg-slate-500/5">
-                    <div class="text-[10px] uppercase tracking-wider text-muted font-semibold">Harian ${fmtDateId(selectedDate)} (${dayInfo.isCustom ? dayInfo.pct.toFixed(1).replace('.', ',') + '%' : '0%'})</div>
-                    <div class="font-bold mt-0.5">${fmtRp(sp.dAmt)}${spD > 0 ? ` <span class="text-muted font-normal">/ ${fmtCompactRp(spD)}</span>` : ''}</div>
-                    ${spD > 0 ? `<div class="mt-0.5 ${spD - sp.dAmt <= 0 ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-muted'}">${spDPct.toFixed(0)}% · ${spD - sp.dAmt <= 0 ? `Surplus ${fmtCompactRp(sp.dAmt - spD)}` : `Kurang ${fmtCompactRp(spD - sp.dAmt)}`}</div>` : ''}
+                  <div class="tp-metric-box">
+                    <span class="tp-metric-label">Harian ${fmtDateId(selectedDate)} (${dayInfo.isCustom ? dayInfo.pct.toFixed(1).replace('.', ',') + '%' : '0%'})</span>
+                    <span class="tp-metric-val">${fmtRp(sp.dAmt)}</span>
+                    <span class="tp-metric-target">${spD > 0 ? `Target: ${fmtCompactRp(spD)} (${spDPct.toFixed(0)}%)` : 'Isi % tanggal ini'}</span>
+                    ${spD > 0 ? `<span class="tp-rem ${spDRem <= 0 ? 'done' : ''}" style="font-size:11px">${spDRem <= 0 ? `Surplus ${fmtCompactRp(Math.abs(spDRem))}` : `Kurang ${fmtCompactRp(spDRem)}`}</span>` : ''}
                   </div>
                 </div>
               </div>
             `;
           }).join('')
-        : `<div class="text-xs text-muted">Belum ada data salesperson.</div>`;
+        : `<div class="tp-sub">Belum ada data salesperson.</div>`;
 
       body.innerHTML = `
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div class="rounded-2xl p-3.5 bg-slate-500/5 border border-slate-400/15 space-y-2">
-            <div class="flex items-center justify-between text-xs">
-              <span class="font-bold uppercase tracking-wider text-[10px] text-muted">Target Bulanan Toko</span>
-              <span class="font-extrabold tabular-nums ${mPct >= 100 && monthlyTarget > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-sky-600 dark:text-sky-400'}">${monthlyTarget > 0 ? mPct.toFixed(1).replace('.', ',') + '%' : '-'}</span>
+        <div>
+          <div class="tp-section-label">Target Toko</div>
+          <div class="tp-store-grid">
+            <div class="tp-card">
+              <div class="tp-card-top">
+                <span class="tp-card-label">Bulanan (${monthPrefix || 'Semua'})</span>
+                <span class="tp-pct-pill ${monthlyTarget > 0 && mPct >= 100 ? 'done' : ''}">${monthlyTarget > 0 ? mPct.toFixed(1).replace('.', ',') + '%' : '-'}</span>
+              </div>
+              <div class="tp-value">${fmtRp(revMonth)}</div>
+              <div class="tp-bar-track">
+                <div class="tp-bar-fill" style="width:${monthlyTarget > 0 ? Math.min(100, Math.max(2, mPct)) : 0}%;background:${mPct >= 100 ? '#10b981' : '#3b82f6'}"></div>
+              </div>
+              <div class="tp-sub">Target: ${monthlyTarget > 0 ? fmtRp(monthlyTarget) : 'belum diset'}</div>
+              ${monthlyTarget > 0 ? `<div class="tp-rem ${mRem <= 0 ? 'done' : ''}">${mRem <= 0 ? `Surplus ${fmtRp(Math.abs(mRem))}` : `Harus dicapai: ${fmtRp(mRem)}`}</div>` : ''}
             </div>
-            <div class="h-2 rounded-full bg-slate-500/15 overflow-hidden">
-              <div class="h-full rounded-full" style="width:${monthlyTarget > 0 ? Math.min(100, Math.max(1, mPct)) : 0}%;background:${mPct >= 100 ? '#10b981' : '#3b82f6'}"></div>
-            </div>
-            <div class="text-xs font-bold tabular-nums">${fmtRp(revMonth)} <span class="text-muted font-normal">/ ${monthlyTarget > 0 ? fmtRp(monthlyTarget) : 'belum diset'}</span></div>
-            ${monthlyTarget > 0 ? `<div class="text-[11px] tabular-nums ${mRem <= 0 ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-muted'}">${mRem <= 0 ? `Surplus ${fmtRp(Math.abs(mRem))}` : `Harus dicapai: ${fmtRp(mRem)}`}</div>` : ''}
-          </div>
 
-          <div class="rounded-2xl p-3.5 bg-slate-500/5 border border-slate-400/15 space-y-2">
-            <div class="flex items-center justify-between text-xs">
-              <span class="font-bold uppercase tracking-wider text-[10px] text-muted">Target ${fmtDateId(selectedDate)} (${dayInfo.isCustom ? dayInfo.pct.toFixed(2).replace('.', ',') + '%' : 'belum diset'})</span>
-              <span class="font-extrabold tabular-nums ${dPct >= 100 && dayTarget > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-indigo-600 dark:text-indigo-400'}">${dayTarget > 0 ? dPct.toFixed(1).replace('.', ',') + '%' : '-'}</span>
+            <div class="tp-card">
+              <div class="tp-card-top">
+                <span class="tp-card-label">Harian ${fmtDateId(selectedDate)} (${dayInfo.isCustom ? dayInfo.pct.toFixed(2).replace('.', ',') + '%' : '0%'})</span>
+                <span class="tp-pct-pill ${dayTarget > 0 && dPct >= 100 ? 'done' : ''}">${dayTarget > 0 ? dPct.toFixed(1).replace('.', ',') + '%' : '-'}</span>
+              </div>
+              <div class="tp-value">${fmtRp(revDay)}</div>
+              <div class="tp-bar-track">
+                <div class="tp-bar-fill" style="width:${dayTarget > 0 ? Math.min(100, Math.max(2, dPct)) : 0}%;background:${dPct >= 100 ? '#10b981' : '#6366f1'}"></div>
+              </div>
+              <div class="tp-sub">Target: ${dayTarget > 0 ? fmtRp(dayTarget) : 'belum diset (% tanggal)'}</div>
+              ${dayTarget > 0 ? `<div class="tp-rem ${dRem <= 0 ? 'done' : ''}">${dRem <= 0 ? `Surplus ${fmtRp(Math.abs(dRem))}` : `Harus dicapai: ${fmtRp(dRem)}`}</div>` : ''}
             </div>
-            <div class="h-2 rounded-full bg-slate-500/15 overflow-hidden">
-              <div class="h-full rounded-full" style="width:${dayTarget > 0 ? Math.min(100, Math.max(1, dPct)) : 0}%;background:${dPct >= 100 ? '#10b981' : '#6366f1'}"></div>
-            </div>
-            <div class="text-xs font-bold tabular-nums">${fmtRp(revDay)} <span class="text-muted font-normal">/ ${dayTarget > 0 ? fmtRp(dayTarget) : 'belum diset'}</span></div>
-            ${dayTarget > 0 ? `<div class="text-[11px] tabular-nums ${dRem <= 0 ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-muted'}">${dRem <= 0 ? `Surplus ${fmtRp(Math.abs(dRem))}` : `Harus dicapai: ${fmtRp(dRem)}`}</div>` : ''}
           </div>
         </div>
 
-        <div class="space-y-2">
-          <div class="text-[11px] font-bold uppercase tracking-wider text-muted">Target per Salesperson</div>
-          ${spHtml}
+        <div>
+          <div class="tp-section-label">Target per Salesperson</div>
+          <div class="tp-sales-list">${spHtml}</div>
         </div>
       `;
     }
@@ -1947,14 +2222,14 @@
     function openTargetPopup() {
       renderTargetPopup();
       const modal = document.getElementById('targetPopupModal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
+      modal.classList.add('open');
+      modal.setAttribute('aria-hidden', 'false');
     }
 
     function closeTargetPopup() {
       const modal = document.getElementById('targetPopupModal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
+      modal.classList.remove('open');
+      modal.setAttribute('aria-hidden', 'true');
     }
 
     function renderAll() {
