@@ -9,7 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-  <script src="sync_config.js"></script>
+  <script src="sync-config.js"></script>
   <style>
     /* === UNIFIED SALESGLASS LIQUID GLASS DESIGN SYSTEM === */
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -402,6 +402,17 @@
     .toast-dot.info { background: #0ea5e9; }
     .toast-dot.success { background: #10b981; }
     .toast-dot.error { background: #f43f5e; }
+    .toast-action {
+      margin-left: 6px; padding: 3px 9px; border-radius: 9999px;
+      background: var(--accent-soft); color: var(--accent);
+      font-size: 11px; font-weight: 700; cursor: pointer;
+    }
+    .toast-action:hover { filter: brightness(1.08); }
+    .status-pill.is-clickable { cursor: pointer; }
+    .btn-danger.is-confirming {
+      background: #e11d48; color: #fff; border-color: #e11d48;
+      box-shadow: 0 6px 16px rgba(225, 29, 72, 0.3);
+    }
     @keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 
     footer { text-align: center; font-size: 11px; color: var(--text-muted); padding: 6px 0; }
@@ -612,24 +623,107 @@
   <div id="toastContainer" class="toast-container"></div>
 
   <script>
+    // =========================================================
+    // 1. KONSTANTA & STATE UTAMA (Single Source of Truth)
+    // =========================================================
     const CATEGORIES = ['Semua', 'iPhone', 'iPad', 'MacBook', 'Apple Watch', 'AirPods'];
-    let allItems = [];
+    const CACHE_KEY = 'apple_stock_cache_v1';
+    const PENDING_OPS_KEY = 'apple_stock_pending_ops_v1';
+    const CLOUD_KEY = 'stock_data';
+
+    let baseItems = [];          // Baseline bersih dari Excel (tanpa edit temporer)
+    let allItems = [];           // Data aktif = baseItems + tempOps
+    let tempOps = {};            // Peta edit temporer per itemKey: { op: 'set'|'delete', qty, ts }
+    let uploadEpoch = 0;         // Penanda versi file Excel; tiap upload baru reset tempOps
+    let storeNameGlobal = 'Digimap Store';
+    let storeMetaText = 'Belum ada file diunggah • Upload laporan stok Excel untuk memulai';
+    let currentFileName = '';
+    let hasTempEdit = false;
+
     let selectedCategory = 'Semua';
     let selectedType = 'ATS';
     let currentFiltered = [];
     let activeItemRef = null;
-    let storeNameGlobal = 'Digimap Store';
-    let currentFileName = '';
-    let hasTempEdit = false;
+    let deleteConfirmTimer = null;
+    let _syncInFlight = false;
+    let _syncQueued = null;
 
+    // =========================================================
+    // 2. HELPER MURNI (Modular & Terstandarisasi)
+    // =========================================================
     const isAts = (t) => {
       const u = String(t || '').toUpperCase();
       return u === 'ATS' || u === 'SELLABLE';
     };
     const isDemo = (t) => String(t || '').toUpperCase() === 'DEMO';
     const formatType = (t) => isAts(t) ? 'ATS' : String(t || '').toUpperCase();
-    const formatRp = (n) => n > 0 ? 'Rp ' + Number(n).toLocaleString('id-ID') : 'Rp 0';
+    const formatRp = (n) => Number(n) > 0 ? 'Rp ' + Number(n).toLocaleString('id-ID') : 'Rp 0';
     const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+    function itemKey(item) {
+      return [
+        String(item.category || '').trim(),
+        formatType(item.type),
+        String(item.sku || '').trim(),
+        String(item.name || '').trim(),
+        Number(item.price) || 0
+      ].join('|');
+    }
+
+    function normalizeItems(items) {
+      if (!Array.isArray(items)) return [];
+      return items
+        .map((i) => {
+          const norm = {
+            category: String(i.category || '').trim(),
+            type: isAts(i.type) ? 'ATS' : (isDemo(i.type) ? 'DEMO' : String(i.type || '').toUpperCase()),
+            sku: String(i.sku || '').trim(),
+            name: String(i.name || '').trim(),
+            price: Number(i.price) || 0,
+            qty: Math.max(0, Number(i.qty) || 0),
+            location: String(i.location || '').trim()
+          };
+          norm.key = i.key || itemKey(norm);
+          return norm;
+        })
+        .filter((i) => i.name && i.category);
+    }
+
+    function sortItems(items) {
+      return items.sort((a, b) =>
+        CATEGORIES.indexOf(a.category) - CATEGORIES.indexOf(b.category) || a.name.localeCompare(b.name)
+      );
+    }
+
+    function deriveActiveItems(base, ops) {
+      const result = [];
+      const opsObj = ops || {};
+      base.forEach((raw) => {
+        const k = raw.key || itemKey(raw);
+        const op = opsObj[k];
+        if (!op) {
+          result.push(Object.assign({}, raw, { key: k }));
+        } else if (op.op === 'delete') {
+          // Disembunyikan temporer hingga upload Excel baru
+        } else if (op.op === 'set') {
+          const q = Math.max(0, Number(op.qty) || 0);
+          if (q > 0) result.push(Object.assign({}, raw, { key: k, qty: q }));
+        }
+      });
+      return sortItems(result);
+    }
+
+    function mergeTempOps(localOps, remoteOps) {
+      const merged = Object.assign({}, remoteOps || {});
+      Object.entries(localOps || {}).forEach(([k, op]) => {
+        if (!op) return;
+        const rOp = merged[k];
+        if (!rOp || (Number(op.ts) || 0) >= (Number(rOp.ts) || 0)) {
+          merged[k] = op;
+        }
+      });
+      return merged;
+    }
 
     function refreshIcons() {
       if (typeof lucide !== 'undefined' && lucide.createIcons) {
@@ -637,80 +731,342 @@
       }
     }
 
-    function showToast(msg, type = 'info') {
+    // =========================================================
+    // 3. UMPAN BALIK UI (Toast dengan Undo & Status Sinkron)
+    // =========================================================
+    function showToast(msg, type = 'info', actionLabel, onAction) {
       const container = document.getElementById('toastContainer');
       if (!container) return;
       const el = document.createElement('div');
       el.className = 'toast';
       el.innerHTML = `<span class="toast-dot ${type}"></span><span>${esc(msg)}</span>`;
+      if (actionLabel && typeof onAction === 'function') {
+        const actBtn = document.createElement('button');
+        actBtn.type = 'button';
+        actBtn.className = 'toast-action';
+        actBtn.textContent = actionLabel;
+        actBtn.addEventListener('click', () => {
+          onAction();
+          el.remove();
+        });
+        el.appendChild(actBtn);
+      }
       container.appendChild(el);
+      const ttl = actionLabel ? 5000 : 3000;
       setTimeout(() => {
         el.style.opacity = '0';
         el.style.transform = 'translateY(6px)';
         setTimeout(() => el.remove(), 260);
-      }, 3000);
+      }, ttl);
     }
 
     function setSyncStatus(mode, text) {
+      const pill = document.getElementById('syncStatusPill');
       const dot = document.getElementById('syncStatusDot');
       const txt = document.getElementById('syncStatusText');
-      if (!dot || !txt) return;
+      if (!dot || !txt || !pill) return;
       const colors = { loading: '#0ea5e9', saving: '#f59e0b', ok: '#10b981', error: '#f43f5e', idle: '#94a3b8' };
       dot.style.backgroundColor = colors[mode] || '#94a3b8';
       txt.textContent = text;
+      const canRetry = mode === 'error' || mode === 'idle';
+      pill.classList.toggle('is-clickable', canRetry);
+      pill.title = canRetry ? 'Ketuk untuk sinkron ulang dengan Google Sheets' : '';
     }
 
+    function updateStatusBanner(sourceLabel, updatedAt) {
+      const tgl = updatedAt ? new Date(updatedAt).toLocaleString('id-ID') : '';
+      const editTag = hasTempEdit
+        ? ' <span class="temp-badge">Diedit manual • reset saat upload baru</span>'
+        : '';
+      if (!allItems.length && !currentFileName) {
+        document.getElementById('statusText').innerHTML =
+          'Silakan klik <strong>Upload File Excel</strong> untuk memuat data stok harian.';
+        return;
+      }
+      document.getElementById('statusText').innerHTML =
+        `${sourceLabel}: <strong>${esc(currentFileName || 'laporan')}</strong> (${allItems.length} varian)${tgl ? ' • ' + tgl : ''}${editTag}`;
+    }
+
+    // =========================================================
+    // 4. CACHE LOKAL & SINKRONISASI CLOUD (Pull → Merge → Push)
+    // =========================================================
     function isCloudEnabled() {
       return !!(window.OPS_SYNC_CONFIG && (window.OPS_SYNC_CONFIG.URL || '').trim().startsWith('https://script.google.com/'));
     }
 
+    function buildPayload() {
+      return {
+        schemaVersion: 2,
+        uploadEpoch,
+        storeName: storeNameGlobal,
+        metaText: storeMetaText,
+        fileName: currentFileName || 'laporan',
+        tempEdited: Object.keys(tempOps).length > 0,
+        tempOps,
+        baseItems,
+        items: allItems
+      };
+    }
+
     function persistLocalCache(updatedAt) {
       try {
-        localStorage.setItem('apple_stock_cache_v1', JSON.stringify({
-          data: {
-            storeName: storeNameGlobal,
-            metaText: document.getElementById('storeMeta').textContent,
-            fileName: currentFileName || 'laporan',
-            tempEdited: hasTempEdit,
-            items: allItems
-          },
+        localStorage.setItem(CACHE_KEY, JSON.stringify({
+          data: buildPayload(),
           updatedAt: updatedAt || new Date().toISOString()
         }));
       } catch (e) {}
     }
 
-    async function pushStockToCloud(toastSuccessMsg) {
-      const metaText = document.getElementById('storeMeta').textContent;
+    function savePendingOps() {
+      try {
+        if (Object.keys(tempOps).length > 0 && uploadEpoch > 0) {
+          localStorage.setItem(PENDING_OPS_KEY, JSON.stringify({ uploadEpoch, tempOps }));
+        } else {
+          localStorage.removeItem(PENDING_OPS_KEY);
+        }
+      } catch (e) {}
+    }
+
+    function readPendingOps() {
+      try {
+        const raw = localStorage.getItem(PENDING_OPS_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function clearPendingOps() {
+      try { localStorage.removeItem(PENDING_OPS_KEY); } catch (e) {}
+    }
+
+    async function fetchCloudRecord() {
+      const cfg = window.OPS_SYNC_CONFIG;
+      const qs = new URLSearchParams({ action: 'get', key: CLOUD_KEY, _t: String(Date.now()) });
+      if (cfg.PIN) qs.set('pin', cfg.PIN);
+      const res = await fetch(`${cfg.URL}?${qs.toString()}`, { method: 'GET' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const json = await res.json();
+      if (!json || !json.ok) throw new Error((json && json.error) || 'Respon tidak valid');
+      return json;
+    }
+
+    function applyCloudOrCachePayload(payload, updatedAt, sourceLabel) {
+      if (!payload) return false;
+      const isLegacyArray = Array.isArray(payload);
+      const rawItems = isLegacyArray ? payload : (Array.isArray(payload.items) ? payload.items : []);
+      const rawBase = (!isLegacyArray && Array.isArray(payload.baseItems) && payload.baseItems.length)
+        ? payload.baseItems
+        : rawItems;
+
+      if (!rawBase.length && !rawItems.length && !payload.fileName) return false;
+
+      baseItems = normalizeItems(rawBase);
+      tempOps = (!isLegacyArray && payload.tempOps && typeof payload.tempOps === 'object') ? Object.assign({}, payload.tempOps) : {};
+      uploadEpoch = (!isLegacyArray && Number(payload.uploadEpoch)) ? Number(payload.uploadEpoch) : 0;
+      if (!isLegacyArray && payload.storeName) storeNameGlobal = payload.storeName;
+      if (!isLegacyArray && payload.fileName) currentFileName = payload.fileName;
+      if (!isLegacyArray && payload.metaText) storeMetaText = payload.metaText;
+      document.getElementById('storeMeta').textContent = storeMetaText;
+
+      // Bila tidak ada tempOps (data schema v1 lama), pakai items langsung
+      allItems = Object.keys(tempOps).length > 0
+        ? deriveActiveItems(baseItems, tempOps)
+        : sortItems(normalizeItems(rawItems));
+      hasTempEdit = Object.keys(tempOps).length > 0 || !!(payload && payload.tempEdited);
+
+      updateStatusBanner(sourceLabel, updatedAt);
+      render();
+      return true;
+    }
+
+    // Antrean sinkronisasi serial agar klik cepat beruntun tidak saling menimpa
+    function queueSync(opts) {
+      // opts: { replaceEpoch: boolean, toastMsg: string, undoAction: fn|null }
+      _syncQueued = Object.assign(_syncQueued || {}, opts, {
+        replaceEpoch: !!((_syncQueued && _syncQueued.replaceEpoch) || (opts && opts.replaceEpoch))
+      });
+      if (!_syncInFlight) drainSyncQueue();
+    }
+
+    async function drainSyncQueue() {
+      if (_syncInFlight || !_syncQueued) return;
+      _syncInFlight = true;
+
+      while (_syncQueued) {
+        const job = _syncQueued;
+        _syncQueued = null;
+        await executeSyncJob(job);
+      }
+
+      _syncInFlight = false;
+    }
+
+    async function executeSyncJob(job) {
       persistLocalCache();
+      if (!isCloudEnabled()) {
+        setSyncStatus('idle', 'Lokal saja');
+        if (job.toastMsg) showToast(job.toastMsg, 'success', job.undoAction ? 'Urungkan' : '', job.undoAction);
+        return;
+      }
+
+      setSyncStatus('saving', job.replaceEpoch ? 'Mengunggah Sheets...' : 'Menggabungkan & sync...');
+      try {
+        // Pull → Merge → Push khusus untuk edit temporer (pencegahan konflik multi-HP)
+        if (!job.replaceEpoch) {
+          try {
+            const remote = await fetchCloudRecord();
+            if (remote && remote.found && remote.data && !Array.isArray(remote.data)) {
+              const rData = remote.data;
+              const rEpoch = Number(rData.uploadEpoch) || 0;
+              if (rEpoch > uploadEpoch && uploadEpoch > 0) {
+                // HP lain baru saja upload file Excel yang lebih baru! Jangan timpa data baru tersebut.
+                applyCloudOrCachePayload(rData, remote.updatedAt, 'Data stok terbaru (Excel baru)');
+                clearPendingOps();
+                persistLocalCache(remote.updatedAt);
+                const jam = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+                setSyncStatus('ok', `Tersinkron • ${jam}`);
+                showToast('Ada file Excel lebih baru dari perangkat lain; tampilan diperbarui', 'info');
+                return;
+              }
+              if (rEpoch === uploadEpoch && Array.isArray(rData.baseItems) && rData.baseItems.length) {
+                baseItems = normalizeItems(rData.baseItems);
+                tempOps = mergeTempOps(tempOps, rData.tempOps);
+                allItems = deriveActiveItems(baseItems, tempOps);
+                hasTempEdit = Object.keys(tempOps).length > 0;
+                updateStatusBanner('Data aktif', new Date().toISOString());
+                render();
+              }
+            }
+          } catch (pullErr) {
+            console.warn('[stock.html] pre-push pull skipped:', pullErr);
+          }
+        }
+
+        const payload = buildPayload();
+        const res = await window.OPS_SYNC.save(CLOUD_KEY, payload);
+        if (!res || !res.ok) throw new Error((res && res.error) || 'Gagal menyimpan');
+
+        clearPendingOps();
+        persistLocalCache(res.updatedAt);
+        const jam = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+        setSyncStatus('ok', `Tersinkron • ${jam}`);
+        if (job.toastMsg) {
+          showToast(job.toastMsg, 'success', job.undoAction ? 'Urungkan' : '', job.undoAction);
+        }
+      } catch (err) {
+        console.warn('[stock.html] save error:', err);
+        if (!job.replaceEpoch) savePendingOps();
+        setSyncStatus('error', 'Gagal sync • ketuk ulang');
+        showToast('Gagal sync ke Google Sheets (tersimpan di cache lokal)', 'error');
+      }
+    }
+
+    async function loadStockFromCloud() {
       if (!isCloudEnabled()) {
         setSyncStatus('idle', 'Lokal saja');
         return;
       }
-      setSyncStatus('saving', 'Menyimpan Sheets...');
-      const payload = {
-        storeName: storeNameGlobal,
-        metaText,
-        fileName: currentFileName || 'laporan',
-        tempEdited: hasTempEdit,
-        items: allItems
-      };
+      setSyncStatus('loading', 'Memuat Sheets...');
       try {
-        const res = await window.OPS_SYNC.save('stock_data', payload);
-        if (res && res.ok) {
-          const jam = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+        const json = await fetchCloudRecord();
+        if (!json.found || !json.data) {
+          setSyncStatus('idle', 'Sheets kosong');
+          return;
+        }
+        const pending = readPendingOps();
+        const applied = applyCloudOrCachePayload(json.data, json.updatedAt, 'Data stok terbaru');
+        if (applied) {
+          // Gabungkan edit lokal yang sempat gagal sync jika uploadEpoch masih sama
+          if (pending && pending.uploadEpoch === uploadEpoch && pending.tempOps && Object.keys(pending.tempOps).length > 0) {
+            tempOps = mergeTempOps(pending.tempOps, tempOps);
+            allItems = deriveActiveItems(baseItems, tempOps);
+            hasTempEdit = Object.keys(tempOps).length > 0;
+            render();
+            queueSync({ replaceEpoch: false, toastMsg: 'Perubahan tertunda berhasil disinkronkan' });
+            return;
+          }
+          clearPendingOps();
+          persistLocalCache(json.updatedAt);
+          const jam = json.updatedAt
+            ? new Date(json.updatedAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+            : new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
           setSyncStatus('ok', `Tersinkron • ${jam}`);
-          persistLocalCache(res.updatedAt);
-          if (toastSuccessMsg) showToast(toastSuccessMsg, 'success');
+          showToast(`Data stok tersinkron (${allItems.length} varian)`, 'success');
         } else {
-          throw new Error((res && res.error) || 'Gagal menyimpan');
+          setSyncStatus('idle', 'Sheets kosong');
         }
       } catch (err) {
-        console.warn('[stock.html] save error:', err);
-        setSyncStatus('error', 'Gagal sync');
-        showToast('Gagal menyimpan ke Google Sheets', 'error');
+        console.warn('[stock.html] load error:', err);
+        setSyncStatus('error', 'Gagal muat • ketuk ulang');
       }
     }
 
+    // =========================================================
+    // 5. PARSER EXCEL MURNI (Input → Proses → Output)
+    // =========================================================
+    function parseStockWorkbook(arrayBuffer, fileName) {
+      const data = new Uint8Array(arrayBuffer);
+      const workbook = XLSX.read(data, { type: 'array' });
+      const sheet = workbook.Sheets[workbook.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+
+      let storeName = storeNameGlobal;
+      let metaText = `File aktif: ${fileName}`;
+      if (rows.length > 0 && rows[0][1]) {
+        storeName = String(rows[0][1]).trim();
+        const reportTitle = String(rows[0][8] || '').trim();
+        metaText = reportTitle ? `${storeName} • ${reportTitle}` : `${storeName} • File: ${fileName}`;
+      }
+
+      const map = new Map();
+      for (let i = 2; i < rows.length; i++) {
+        const r = rows[i];
+        const brand = String(r[0] || '').trim().toUpperCase();
+        if (brand !== 'APPLE') continue;
+        const catRaw = String(r[2] || '').trim().toUpperCase();
+        const subRaw = String(r[3] || '').trim().toUpperCase();
+        const prodRaw = String(r[4] || '').trim();
+        const price = Number(r[6]) || 0;
+        const qty = Number(r[7]) || 0;
+        const location = String(r[9] || '').trim();
+        if (!prodRaw || qty === 0) continue;
+
+        let category = null;
+        let type = null;
+        if (catRaw === 'DEVICES' || catRaw === 'DEMO') {
+          type = catRaw === 'DEVICES' ? 'ATS' : 'DEMO';
+          if (subRaw === 'PHONE') category = 'iPhone';
+          else if (subRaw === 'TABLETS') category = 'iPad';
+          else if (subRaw === 'LAPTOPS') category = 'MacBook';
+          else if (subRaw === 'WATCH') category = 'Apple Watch';
+        } else if (catRaw === 'ACCESSORIES' && subRaw === 'EARPHONES' && prodRaw.toUpperCase().includes('AIRPODS')) {
+          category = 'AirPods';
+          type = 'ATS';
+        }
+        if (!category) continue;
+
+        const parts = prodRaw.split(' / ');
+        const sku = parts.length > 1 ? parts[0].trim() : '';
+        const name = parts.length > 1 ? parts.slice(1).join(' / ').trim() : prodRaw;
+        const tempItem = { category, type, sku, name, price, qty: 0, location };
+        const key = itemKey(tempItem);
+        tempItem.key = key;
+        if (!map.has(key)) map.set(key, tempItem);
+        map.get(key).qty += qty;
+      }
+
+      return {
+        storeName,
+        metaText,
+        fileName,
+        items: sortItems(Array.from(map.values()))
+      };
+    }
+
+    // =========================================================
+    // 6. RENDER OUTPUT (KPI, Tabel Desktop, Kartu Mobile)
+    // =========================================================
     function updateTypePills() {
       const atsTotal = allItems.filter(i => isAts(i.type)).reduce((a, b) => a + b.qty, 0);
       const demoTotal = allItems.filter(i => isDemo(i.type)).reduce((a, b) => a + b.qty, 0);
@@ -816,9 +1172,23 @@
       document.getElementById('filterSummary').innerHTML = `<strong>Filter aktif:</strong> ${esc(selectedCategory)} • ${labelType}`;
     }
 
-    // Modal & Temporary Stock Actions
+    // =========================================================
+    // 7. MODAL & AKSI EDIT STOK TEMPORER (+ Undo & Konfirmasi 2-Ketuk)
+    // =========================================================
+    function resetDeleteBtn() {
+      clearTimeout(deleteConfirmTimer);
+      deleteConfirmTimer = null;
+      const btn = document.getElementById('btnDeleteItem');
+      if (btn) {
+        btn.classList.remove('is-confirming');
+        btn.innerHTML = `<i data-lucide="trash-2" style="width:14px;height:14px"></i><span>Hapus Item</span>`;
+        refreshIcons();
+      }
+    }
+
     function openDetailCard(item) {
       activeItemRef = item;
+      resetDeleteBtn();
       document.getElementById('modalCategory').textContent = item.category;
       const statusEl = document.getElementById('modalStatus');
       statusEl.textContent = formatType(item.type);
@@ -840,49 +1210,101 @@
     }
 
     function closeDetailCard() {
+      resetDeleteBtn();
       const modal = document.getElementById('detailModal');
       modal.classList.remove('open');
       modal.setAttribute('aria-hidden', 'true');
       activeItemRef = null;
     }
 
-    function updateStatusAfterEdit() {
-      hasTempEdit = true;
-      document.getElementById('statusText').innerHTML =
-        `Data aktif: <strong>${esc(currentFileName || 'laporan')}</strong> (${allItems.length} varian) <span class="temp-badge">Diedit manual • reset saat upload baru</span>`;
+    function makeUndoFn(key, prevOp) {
+      return () => {
+        if (prevOp) tempOps[key] = prevOp;
+        else delete tempOps[key];
+        allItems = deriveActiveItems(baseItems, tempOps);
+        hasTempEdit = Object.keys(tempOps).length > 0;
+        updateStatusBanner('Data aktif', new Date().toISOString());
+        render();
+        queueSync({ replaceEpoch: false, toastMsg: 'Perubahan dibatalkan & tersinkron' });
+      };
     }
 
     function applyNewQty(nextQty, label) {
       if (!activeItemRef) return;
+      const key = activeItemRef.key || itemKey(activeItemRef);
+      const prevOp = tempOps[key] ? Object.assign({}, tempOps[key]) : null;
       const q = Math.max(0, parseInt(nextQty, 10) || 0);
+
+      // Pastikan item punya baseline saat berasal dari data legacy v1
+      if (!baseItems.some(b => (b.key || itemKey(b)) === key)) {
+        baseItems = normalizeItems(allItems);
+      }
+
       if (q === 0) {
-        allItems = allItems.filter(i => i !== activeItemRef);
-        updateStatusAfterEdit();
+        tempOps[key] = { op: 'delete', qty: 0, ts: Date.now() };
+        allItems = deriveActiveItems(baseItems, tempOps);
+        hasTempEdit = true;
+        updateStatusBanner('Data aktif', new Date().toISOString());
         closeDetailCard();
         render();
-        pushStockToCloud(`Item dihapus temporer (${label}) & tersinkron`);
+        queueSync({
+          replaceEpoch: false,
+          toastMsg: `Item dihapus temporer (${label})`,
+          undoAction: makeUndoFn(key, prevOp)
+        });
       } else {
-        activeItemRef.qty = q;
-        updateStatusAfterEdit();
+        tempOps[key] = { op: 'set', qty: q, ts: Date.now() };
+        allItems = deriveActiveItems(baseItems, tempOps);
+        hasTempEdit = true;
+        activeItemRef = allItems.find(i => i.key === key) || activeItemRef;
+        updateStatusBanner('Data aktif', new Date().toISOString());
         document.getElementById('modalQty').textContent = `${q} unit`;
         document.getElementById('modalQtyInput').value = q;
         document.getElementById('modalTotal').textContent = formatRp(activeItemRef.price * q);
         render();
-        pushStockToCloud(`Stok diperbarui ke ${q} unit & tersinkron`);
+        queueSync({
+          replaceEpoch: false,
+          toastMsg: `Stok diubah ke ${q} unit`,
+          undoAction: makeUndoFn(key, prevOp)
+        });
       }
     }
 
-    function deleteActiveItem() {
+    function handleDeleteClick() {
       if (!activeItemRef) return;
-      const name = activeItemRef.name;
-      allItems = allItems.filter(i => i !== activeItemRef);
-      updateStatusAfterEdit();
-      closeDetailCard();
-      render();
-      pushStockToCloud(`${name} dihapus temporer & tersinkron`);
+      const btn = document.getElementById('btnDeleteItem');
+      if (!btn.classList.contains('is-confirming')) {
+        btn.classList.add('is-confirming');
+        btn.innerHTML = `<i data-lucide="alert-triangle" style="width:14px;height:14px"></i><span>Yakin Hapus?</span>`;
+        refreshIcons();
+        deleteConfirmTimer = setTimeout(resetDeleteBtn, 3200);
+        return;
+      }
+      resetDeleteBtn();
+      applyNewQty(0, activeItemRef.name);
     }
 
-    // Event Delegation for Desktop Table & Mobile Cards
+    // =========================================================
+    // 8. EVENT LISTENERS
+    // =========================================================
+    document.getElementById('syncStatusPill').addEventListener('click', () => {
+      const pill = document.getElementById('syncStatusPill');
+      if (!pill.classList.contains('is-clickable')) return;
+      const pending = readPendingOps();
+      if (pending && pending.uploadEpoch === uploadEpoch && pending.tempOps) {
+        queueSync({ replaceEpoch: false, toastMsg: 'Berhasil sync ulang ke Sheets' });
+      } else {
+        loadStockFromCloud();
+      }
+    });
+
+    window.addEventListener('online', () => {
+      const pending = readPendingOps();
+      if (pending && Object.keys(pending.tempOps || {}).length > 0) {
+        queueSync({ replaceEpoch: false, toastMsg: 'Koneksi kembali • perubahan tersinkron' });
+      }
+    });
+
     document.getElementById('stockBody').addEventListener('click', (e) => {
       const row = e.target.closest('tr.data-row');
       if (!row) return;
@@ -896,7 +1318,6 @@
       if (item) openDetailCard(item);
     });
 
-    // Modal Buttons
     document.getElementById('closeModal').addEventListener('click', closeDetailCard);
     document.getElementById('okModalBtn').addEventListener('click', closeDetailCard);
     document.getElementById('detailModal').addEventListener('click', (e) => {
@@ -914,110 +1335,84 @@
     });
     document.getElementById('btnMarkSold').addEventListener('click', () => {
       if (!activeItemRef) return;
-      applyNewQty(activeItemRef.qty - 1, 'terjual');
+      applyNewQty(activeItemRef.qty - 1, 'terjual -1');
     });
     document.getElementById('btnSaveQty').addEventListener('click', () => {
       const val = parseInt(document.getElementById('modalQtyInput').value, 10) || 0;
       applyNewQty(val, 'qty 0');
     });
-    document.getElementById('btnDeleteItem').addEventListener('click', deleteActiveItem);
+    document.getElementById('btnDeleteItem').addEventListener('click', handleDeleteClick);
 
-    document.getElementById('copySkuBtn').addEventListener('click', () => {
+    document.getElementById('copySkuBtn').addEventListener('click', async () => {
       if (!activeItemRef || !activeItemRef.sku) return;
       const sku = activeItemRef.sku;
-      const tempInput = document.createElement('textarea');
-      tempInput.value = sku;
-      tempInput.style.position = 'fixed';
-      tempInput.style.opacity = '0';
-      document.body.appendChild(tempInput);
-      tempInput.select();
-      try {
-        document.execCommand('copy');
+      let copied = false;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        try { await navigator.clipboard.writeText(sku); copied = true; } catch (e) {}
+      }
+      if (!copied) {
+        const tempInput = document.createElement('textarea');
+        tempInput.value = sku;
+        tempInput.style.position = 'fixed';
+        tempInput.style.opacity = '0';
+        document.body.appendChild(tempInput);
+        tempInput.select();
+        try { copied = document.execCommand('copy'); } catch (e) {}
+        document.body.removeChild(tempInput);
+      }
+      if (copied) {
         document.getElementById('copySkuBtn').innerHTML = `<i data-lucide="check" style="width:14px;height:14px"></i><span>SKU Disalin</span>`;
         refreshIcons();
         showToast('SKU berhasil disalin', 'success');
-      } catch (e) {}
-      document.body.removeChild(tempInput);
+      } else {
+        showToast('Gagal menyalin SKU, silakan salin manual', 'error');
+      }
     });
 
-    // Excel Upload (always overwrites temporary edits cleanly!)
+    // Upload Excel baru (validasi isi dulu, reset tempOps, buat uploadEpoch baru)
     document.getElementById('excelInput').addEventListener('change', (e) => {
       const file = e.target.files[0];
       if (!file) return;
+      setSyncStatus('loading', 'Membaca Excel...');
       const reader = new FileReader();
       reader.onload = (evt) => {
         try {
-          const data = new Uint8Array(evt.target.result);
-          const workbook = XLSX.read(data, { type: 'array' });
-          const sheet = workbook.Sheets[workbook.SheetNames[0]];
-          const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
-
-          if (rows.length > 0 && rows[0][1]) {
-            storeNameGlobal = String(rows[0][1]).trim();
-            const reportTitle = String(rows[0][8] || '').trim();
-            document.getElementById('storeMeta').textContent = reportTitle
-              ? `${storeNameGlobal} • ${reportTitle}`
-              : `${storeNameGlobal} • File: ${file.name}`;
-          } else {
-            document.getElementById('storeMeta').textContent = `File aktif: ${file.name}`;
+          const parsed = parseStockWorkbook(evt.target.result, file.name);
+          if (!parsed.items.length) {
+            setSyncStatus('error', 'File tidak sesuai');
+            showToast('Tidak ditemukan produk Apple yang valid di file ini — data lama dipertahankan', 'error');
+            return;
           }
-
-          const map = new Map();
-          for (let i = 2; i < rows.length; i++) {
-            const r = rows[i];
-            const brand = String(r[0] || '').trim().toUpperCase();
-            if (brand !== 'APPLE') continue;
-            const catRaw = String(r[2] || '').trim().toUpperCase();
-            const subRaw = String(r[3] || '').trim().toUpperCase();
-            const prodRaw = String(r[4] || '').trim();
-            const price = Number(r[6]) || 0;
-            const qty = Number(r[7]) || 0;
-            const location = String(r[9] || '').trim();
-            if (!prodRaw || qty === 0) continue;
-
-            let category = null;
-            let type = null;
-            if (catRaw === 'DEVICES' || catRaw === 'DEMO') {
-              type = catRaw === 'DEVICES' ? 'ATS' : 'DEMO';
-              if (subRaw === 'PHONE') category = 'iPhone';
-              else if (subRaw === 'TABLETS') category = 'iPad';
-              else if (subRaw === 'LAPTOPS') category = 'MacBook';
-              else if (subRaw === 'WATCH') category = 'Apple Watch';
-            } else if (catRaw === 'ACCESSORIES' && subRaw === 'EARPHONES' && prodRaw.toUpperCase().includes('AIRPODS')) {
-              category = 'AirPods';
-              type = 'ATS';
-            }
-            if (!category) continue;
-
-            const parts = prodRaw.split(' / ');
-            const sku = parts.length > 1 ? parts[0].trim() : '';
-            const name = parts.length > 1 ? parts.slice(1).join(' / ').trim() : prodRaw;
-            const key = `${category}|${type}|${sku}|${name}|${price}`;
-            if (!map.has(key)) map.set(key, { category, type, sku, name, price, qty: 0, location });
-            map.get(key).qty += qty;
-          }
-
-          allItems = Array.from(map.values()).sort((a, b) =>
-            CATEGORIES.indexOf(a.category) - CATEGORIES.indexOf(b.category) || a.name.localeCompare(b.name)
-          );
-          currentFileName = file.name;
+          storeNameGlobal = parsed.storeName;
+          storeMetaText = parsed.metaText;
+          currentFileName = parsed.fileName;
+          uploadEpoch = Date.now();
+          baseItems = parsed.items;
+          tempOps = {};
+          allItems = sortItems(baseItems.map(i => Object.assign({}, i)));
           hasTempEdit = false;
 
-          document.getElementById('statusText').innerHTML =
-            `Berhasil memuat <strong>${esc(file.name)}</strong> (${allItems.length} varian unik). Klik produk untuk detail atau ubah stok terjual.`;
+          document.getElementById('storeMeta').textContent = storeMetaText;
+          updateStatusBanner('Berhasil memuat', new Date().toISOString());
           render();
-          pushStockToCloud(`Data stok tersinkron (${allItems.length} varian)`);
+          queueSync({
+            replaceEpoch: true,
+            toastMsg: `Data stok baru tersinkron (${allItems.length} varian)`
+          });
         } catch (err) {
-          document.getElementById('statusText').innerHTML =
-            'Gagal membaca file Excel. Pastikan format file <strong>.xls</strong> atau <strong>.xlsx</strong> valid.';
-          showToast('Gagal membaca file Excel', 'error');
+          console.warn('[stock.html] excel parse error:', err);
+          setSyncStatus('error', 'Gagal baca Excel');
+          showToast('Gagal membaca file Excel. Pastikan format .xls / .xlsx valid', 'error');
         }
+      };
+      reader.onerror = () => {
+        setSyncStatus('error', 'Gagal baca file');
+        showToast('Tidak dapat membuka file yang dipilih', 'error');
       };
       reader.readAsArrayBuffer(file);
       e.target.value = '';
     });
 
-    // Search & Filter Pills
     document.getElementById('searchInput').addEventListener('input', renderTable);
     document.getElementById('typeFilter').addEventListener('click', (e) => {
       if (!e.target.classList.contains('pill')) return;
@@ -1027,7 +1422,7 @@
       render();
     });
 
-    // Unified Auto / Light / Dark Theme Engine (salesglass-theme)
+    // Tema Auto / Terang / Gelap (salesglass-theme)
     let themeMode = 'auto';
     const systemDarkQuery = window.matchMedia('(prefers-color-scheme: dark)');
 
@@ -1052,68 +1447,16 @@
     });
     systemDarkQuery.addEventListener('change', () => { if (themeMode === 'auto') applyTheme(); });
 
-    // Load Cache + Cloud Sync
-    function applyStockPayload(payload, updatedAt, fromCache) {
-      const itemsArr = Array.isArray(payload) ? payload : (payload && Array.isArray(payload.items) ? payload.items : []);
-      if (!itemsArr.length) return false;
-      allItems = itemsArr.map(i => Object.assign({}, i, { type: isAts(i.type) ? 'ATS' : (isDemo(i.type) ? 'DEMO' : i.type) }));
-      if (payload && payload.storeName) storeNameGlobal = payload.storeName;
-      if (payload && payload.fileName) currentFileName = payload.fileName;
-      if (payload && payload.metaText) document.getElementById('storeMeta').textContent = payload.metaText;
-      hasTempEdit = !!(payload && payload.tempEdited);
-      const tgl = updatedAt ? new Date(updatedAt).toLocaleString('id-ID') : '';
-      const editTag = hasTempEdit ? ' <span class="temp-badge">Diedit manual • reset saat upload baru</span>' : '';
-      document.getElementById('statusText').innerHTML =
-        `${fromCache ? 'Cache lokal' : 'Data stok terbaru'}: <strong>${esc(currentFileName || 'laporan')}</strong> (${allItems.length} varian)${tgl ? ' • ' + tgl : ''}${editTag}`;
-      render();
-      return true;
-    }
-
-    async function loadStockFromCloud() {
-      if (!isCloudEnabled()) {
-        setSyncStatus('idle', 'Lokal saja');
-        return;
-      }
-      setSyncStatus('loading', 'Memuat Sheets...');
-      try {
-        const cfg = window.OPS_SYNC_CONFIG;
-        const qs = new URLSearchParams({ action: 'get', key: 'stock_data', _t: String(Date.now()) });
-        if (cfg.PIN) qs.set('pin', cfg.PIN);
-        const res = await fetch(`${cfg.URL}?${qs.toString()}`, { method: 'GET' });
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        const json = await res.json();
-        if (!json || !json.ok) throw new Error((json && json.error) || 'Respon tidak valid');
-        if (!json.found || !json.data) {
-          setSyncStatus('idle', 'Sheets kosong');
-          return;
-        }
-        if (applyStockPayload(json.data, json.updatedAt, false)) {
-          try {
-            localStorage.setItem('apple_stock_cache_v1', JSON.stringify({ data: json.data, updatedAt: json.updatedAt }));
-          } catch (e) {}
-          const jam = json.updatedAt
-            ? new Date(json.updatedAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
-            : new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-          setSyncStatus('ok', `Tersinkron • ${jam}`);
-          showToast(`Data stok tersinkron (${allItems.length} varian)`, 'success');
-        } else {
-          setSyncStatus('idle', 'Sheets kosong');
-        }
-      } catch (err) {
-        console.warn('[stock.html] load error:', err);
-        setSyncStatus('error', 'Gagal muat Sheets');
-      }
-    }
-
+    // Inisialisasi: Cache lokal dulu → Pull terbaru dari Google Sheets
     document.addEventListener('DOMContentLoaded', () => {
       refreshIcons();
       applyTheme();
       render();
       try {
-        const cachedRaw = localStorage.getItem('apple_stock_cache_v1');
+        const cachedRaw = localStorage.getItem(CACHE_KEY);
         if (cachedRaw) {
           const cached = JSON.parse(cachedRaw);
-          if (applyStockPayload(cached.data, cached.updatedAt, true)) {
+          if (applyCloudOrCachePayload(cached.data, cached.updatedAt, 'Cache lokal')) {
             setSyncStatus('idle', 'Cache lokal');
           }
         }
