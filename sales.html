@@ -531,8 +531,166 @@
     }
 
     #syncStatusPill.is-clickable { cursor: pointer; }
-    .target-input-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-    .target-input-row input { flex: 1; min-width: 120px; }
+    /* Dedicated Semantic CSS for Salesperson & Store Target Inputs */
+    .sp-target-box {
+      padding: 12px 14px;
+      border-radius: 16px;
+      background: var(--table-stripe);
+      border: 1px solid var(--glass-border-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .sp-target-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .sp-target-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+    .sp-target-status {
+      font-size: 11px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+    .sp-target-status.active { color: #4f46e5; }
+    html.dark .sp-target-status.active { color: #a5b4fc; }
+    .sp-target-status.done { color: #059669; }
+    html.dark .sp-target-status.done { color: #34d399; }
+
+    .target-input-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .target-input-row .sp-target-input {
+      flex: 1;
+      min-width: 0;
+      height: 38px;
+      padding: 0 12px;
+      border-radius: 12px;
+      font-size: 12.5px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+    .target-input-row .sp-target-save-btn {
+      flex-shrink: 0;
+      height: 38px;
+      padding: 0 16px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .sp-target-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 11px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .sp-target-bar {
+      width: 100%;
+      height: 6px;
+      border-radius: 9999px;
+      background: rgba(148, 163, 184, 0.22);
+      overflow: hidden;
+    }
+    .sp-target-bar > div {
+      height: 100%;
+      border-radius: 9999px;
+      transition: width 0.35s ease;
+    }
+
+    /* Store Target Card (Ringkasan) */
+    .st-card {
+      padding: 18px 20px;
+      border-radius: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .st-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .st-controls {
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .st-field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .st-field label {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+    .st-field input {
+      height: 38px;
+      padding: 0 12px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+    .st-save-btn {
+      height: 38px;
+      padding: 0 18px;
+      border-radius: 9999px;
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .st-chips-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      padding-top: 12px;
+      border-top: 1px solid var(--glass-border-subtle);
+    }
+    .st-summary-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--glass-border-subtle);
+    }
+    @media (max-width: 640px) {
+      .st-card { padding: 14px; gap: 12px; }
+      .st-controls { width: 100%; }
+      .st-field { flex: 1 1 100%; }
+      .st-field input { width: 100% !important; height: 42px; }
+      .st-save-btn { width: 100%; justify-content: center; height: 42px; }
+      .st-summary-grid { grid-template-columns: 1fr; gap: 10px; }
+      .target-input-row .sp-target-input,
+      .target-input-row .sp-target-save-btn { height: 40px; }
+    }
     .target-fab {
       position: fixed;
       right: 20px;
@@ -880,7 +1038,7 @@
         </div>
         <div class="min-w-0">
           <div class="flex items-center gap-2 flex-wrap">
-            <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">Sales Dashboard Digimap Basuki Rahmat Tulungagung</h1>
+            <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">Sales Dashboard</h1>
             <span id="datasetBadge" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium glass-pill">
               <span id="datasetDot" class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
               <span id="datasetName">Belum ada file</span>
@@ -1146,40 +1304,40 @@
       </div>
 
       <!-- Store Target Bulanan & Target Harian (%) -->
-      <section class="glass rounded-3xl p-4 sm:p-5 space-y-4">
-        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <section class="glass st-card">
+        <div class="st-head">
           <div class="flex items-center gap-3 min-w-0">
             <div class="w-9 h-9 rounded-2xl bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
               <i data-lucide="target" class="w-4 h-4"></i>
             </div>
-            <div>
+            <div class="min-w-0">
               <h2 class="text-sm sm:text-base font-bold">Target Penjualan Toko</h2>
-              <p class="text-xs text-muted">Atur target bulanan toko dan persentase target khusus untuk tiap tanggal (otomatis dipakai di kartu Salesperson)</p>
+              <p class="text-xs text-muted">Atur target bulanan toko dan % khusus tiap tanggal (otomatis dipakai di kartu Salesperson)</p>
             </div>
           </div>
 
-          <div class="flex items-end gap-2 flex-wrap">
-            <div>
-              <label for="inputStoreTarget" class="block text-[10px] font-semibold uppercase tracking-wider text-muted mb-1">Target Bulanan (Rp)</label>
-              <input id="inputStoreTarget" type="number" inputmode="numeric" min="0" step="100000" placeholder="Contoh: 500000000" class="glass-input rounded-2xl px-3 py-1.5 text-xs sm:text-sm font-semibold tabular-nums w-44 sm:w-52" />
+          <div class="st-controls">
+            <div class="st-field">
+              <label for="inputStoreTarget">Target Bulanan (Rp)</label>
+              <input id="inputStoreTarget" type="number" inputmode="numeric" min="0" step="100000" placeholder="Contoh: 500000000" class="glass-input" style="width:190px" />
             </div>
-            <div>
-              <label for="inputTargetDate" class="block text-[10px] font-semibold uppercase tracking-wider text-muted mb-1">Tanggal</label>
-              <input id="inputTargetDate" type="date" class="glass-input rounded-2xl px-3 py-1.5 text-xs sm:text-sm font-semibold tabular-nums" />
+            <div class="st-field">
+              <label for="inputTargetDate">Tanggal</label>
+              <input id="inputTargetDate" type="date" class="glass-input" style="width:146px" />
             </div>
-            <div>
-              <label for="inputDailyPct" class="block text-[10px] font-semibold uppercase tracking-wider text-muted mb-1">Target Hari Itu (%)</label>
-              <input id="inputDailyPct" type="number" inputmode="decimal" min="0" max="100" step="0.01" placeholder="4.0" class="glass-input rounded-2xl px-3 py-1.5 text-xs sm:text-sm font-semibold tabular-nums" style="width:98px" />
+            <div class="st-field">
+              <label for="inputDailyPct">Target (%)</label>
+              <input id="inputDailyPct" type="number" inputmode="decimal" min="0" max="100" step="0.01" placeholder="4.0" class="glass-input" style="width:94px" />
             </div>
-            <button id="btnSaveStoreTarget" type="button" class="glass-pill active rounded-full px-4 py-2 text-xs font-semibold flex items-center gap-1.5 cursor-pointer h-[38px]">
+            <button id="btnSaveStoreTarget" type="button" class="glass-pill active st-save-btn">
               <i data-lucide="check" class="w-3.5 h-3.5"></i>
               <span>Simpan Target</span>
             </button>
           </div>
         </div>
 
-        <div id="dailyPctChipsWrap" class="flex items-center gap-1.5 flex-wrap pt-2 border-t border-slate-400/15"></div>
-        <div id="storeTargetSummary" class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t border-slate-400/15"></div>
+        <div id="dailyPctChipsWrap" class="st-chips-row"></div>
+        <div id="storeTargetSummary" class="st-summary-grid"></div>
       </section>
 
       <!-- Charts Row 1 -->
@@ -1358,7 +1516,7 @@
     </section>
 
     <footer class="text-center text-[11px] text-muted py-2">
-      Sales Dashboard Digimap Basuki Rahmat Tulungagung · Diproses 100% lokal di browser. Unggah file Excel baru kapan saja untuk memperbarui data harian.
+      Sales Dashboard · Diproses 100% lokal di browser. Unggah file Excel baru kapan saja untuk memperbarui data harian.
     </footer>
   </div>
 
@@ -2695,22 +2853,22 @@
             </div>
           </div>
 
-          <div class="rounded-2xl p-3 bg-slate-500/5 border border-slate-400/15 space-y-2">
-            <div class="flex items-center justify-between gap-2 flex-wrap">
-              <span class="text-[10px] font-bold uppercase tracking-wider text-muted">Target Bulanan Sales</span>
-              <span class="text-[11px] font-bold tabular-nums ${spTargetMonthly > 0 ? (spTargetPct >= 100 ? 'text-emerald-600 dark:text-emerald-400' : 'text-indigo-600 dark:text-indigo-400') : 'text-muted'}">
+          <div class="sp-target-box">
+            <div class="sp-target-head">
+              <span class="sp-target-label">Target Bulanan Sales</span>
+              <span class="sp-target-status ${spTargetMonthly > 0 ? (spTargetPct >= 100 ? 'done' : 'active') : ''}">
                 ${spTargetMonthly > 0 ? `${spTargetPct.toFixed(1).replace('.', ',')}% tercapai` : 'Belum diset'}
               </span>
             </div>
             <div class="target-input-row">
-              <input type="number" inputmode="numeric" min="0" step="100000" class="sp-target-input glass-input rounded-xl px-2.5 py-1.5 text-xs font-semibold tabular-nums" data-sp-id="${esc(sp.id)}" value="${spTargetMonthly > 0 ? Math.round(spTargetMonthly) : ''}" placeholder="Target Rp / bulan" />
-              <button type="button" class="sp-target-save-btn glass-pill rounded-full px-3 py-1.5 text-[11px] font-semibold cursor-pointer" data-sp-id="${esc(sp.id)}">Simpan</button>
+              <input type="number" inputmode="numeric" min="0" step="100000" class="sp-target-input glass-input" data-sp-id="${esc(sp.id)}" value="${spTargetMonthly > 0 ? Math.round(spTargetMonthly) : ''}" placeholder="Target Rp / bulan" />
+              <button type="button" class="sp-target-save-btn glass-pill" data-sp-id="${esc(sp.id)}">Simpan</button>
             </div>
             ${spTargetMonthly > 0 ? `
-              <div class="h-1.5 rounded-full bg-slate-500/15 overflow-hidden">
-                <div class="h-full rounded-full transition-all duration-500" style="width:${Math.min(100, Math.max(1, spTargetPct))}%;background:${spTargetPct >= 100 ? '#10b981' : color}"></div>
+              <div class="sp-target-bar">
+                <div style="width:${Math.min(100, Math.max(2, spTargetPct))}%;background:${spTargetPct >= 100 ? '#10b981' : color}"></div>
               </div>
-              <div class="flex items-center justify-between gap-2 text-[11px] text-muted tabular-nums flex-wrap">
+              <div class="sp-target-foot">
                 <span>${fmtDateId(getDefaultTargetDate())} (${dailyPctGlobal.toFixed(2).replace('.', ',')}%): <strong class="text-secondary">${fmtRp(spTargetDaily)}</strong></span>
                 <span>${spTargetMonthly - sp.amt <= 0 ? `<strong class="text-emerald-600 dark:text-emerald-400">Surplus ${fmtCompactRp(sp.amt - spTargetMonthly)}</strong>` : `Kurang ${fmtCompactRp(spTargetMonthly - sp.amt)}`}</span>
               </div>
