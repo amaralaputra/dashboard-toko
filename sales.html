@@ -1003,6 +1003,61 @@
       }
     }
 
+    /* Dedicated Record / Arsip Bulanan CSS */
+    .rec-list { display: flex; flex-direction: column; gap: 10px; }
+    .rec-card {
+      padding: 14px 16px;
+      border-radius: 18px;
+      background: var(--table-stripe);
+      border: 1px solid var(--glass-border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .rec-info { min-width: 0; flex: 1; }
+    .rec-month { font-size: 14px; font-weight: 800; color: var(--text-primary); }
+    .rec-meta { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .rec-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .rec-btn {
+      height: 34px;
+      padding: 0 12px;
+      border-radius: 9999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+    }
+    .rec-btn-del {
+      background: rgba(244, 63, 94, 0.14);
+      color: #e11d48;
+      border: 1px solid rgba(244, 63, 94, 0.25);
+    }
+    html.dark .rec-btn-del { color: #fda4af; background: rgba(244, 63, 94, 0.18); }
+    .rec-btn-del.is-confirming {
+      background: #e11d48;
+      color: #fff;
+      border-color: #e11d48;
+    }
+    .rec-save-bar {
+      padding: 12px 14px;
+      border-radius: 16px;
+      background: var(--input-bg);
+      border: 1px solid var(--glass-border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    @media (max-width: 640px) {
+      .rec-actions { width: 100%; }
+      .rec-btn { flex: 1; justify-content: center; height: 38px; }
+    }
+
     .pct-chip.active {
       background: var(--pill-active-bg);
       color: var(--pill-active-text);
@@ -1057,6 +1112,11 @@
         <button id="btnOpenUpload" class="glass-pill rounded-full px-3.5 py-2 text-xs font-semibold flex items-center gap-1.5 cursor-pointer h-[38px]">
           <i data-lucide="upload-cloud" class="w-3.5 h-3.5"></i>
           <span>Unggah File</span>
+        </button>
+        <button id="btnOpenRecords" class="glass-pill rounded-full px-3.5 py-2 text-xs font-semibold flex items-center gap-1.5 cursor-pointer h-[38px]">
+          <i data-lucide="archive" class="w-3.5 h-3.5"></i>
+          <span>Record</span>
+          <span id="recordCountBadge" class="opacity-75 tabular-nums">0</span>
         </button>
         <button id="btnExportCsv" class="glass-pill rounded-full px-3.5 py-2 text-xs font-semibold flex items-center gap-1.5 cursor-pointer h-[38px]">
           <i data-lucide="download" class="w-3.5 h-3.5"></i>
@@ -1175,11 +1235,7 @@
             <span>Sembunyikan Rp 0</span>
           </button>
 
-          <!-- Toggle Discount Only -->
-          <button id="toggleDiscountOnly" class="flex items-center gap-2 text-xs font-medium text-secondary cursor-pointer">
-            <span class="toggle-track" id="trackDiscountOnly"><span class="toggle-thumb"></span></span>
-            <span>Hanya Diskon</span>
-          </button>
+
         </div>
       </div>
 
@@ -1290,14 +1346,14 @@
 
         <div class="glass glass-card-hover rounded-3xl p-5 flex flex-col justify-between gap-3">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-semibold uppercase tracking-wider text-muted">Unit & Diskon</span>
+            <span class="text-xs font-semibold uppercase tracking-wider text-muted">Total Unit</span>
             <div class="w-9 h-9 rounded-2xl bg-fuchsia-500/15 text-fuchsia-600 dark:text-fuchsia-400 flex items-center justify-center">
               <i data-lucide="tag" class="w-4 h-4"></i>
             </div>
           </div>
           <div>
             <div id="kpiUnits" class="text-xl sm:text-2xl font-extrabold tracking-tight tabular-nums">0 unit</div>
-            <p id="kpiDiscount" class="text-xs text-muted mt-1 tabular-nums">Potongan Rp 0</p>
+            <p id="kpiDiscount" class="text-xs text-muted mt-1 tabular-nums">Total unit terjual</p>
             <div id="kpiUnitsDelta" class="mt-1.5"></div>
           </div>
         </div>
@@ -1426,7 +1482,6 @@
                 <th class="py-3 px-3 cursor-pointer select-none sort-th" data-sort="cat">Kategori <span class="sort-ind"></span></th>
                 <th class="py-3 px-3 text-right cursor-pointer select-none sort-th" data-sort="price">Harga <span class="sort-ind"></span></th>
                 <th class="py-3 px-3 text-center cursor-pointer select-none sort-th" data-sort="qty">Qty <span class="sort-ind"></span></th>
-                <th class="py-3 px-3 text-right cursor-pointer select-none sort-th" data-sort="disc">Diskon <span class="sort-ind"></span></th>
                 <th class="py-3 px-3 text-right cursor-pointer select-none sort-th" data-sort="amount">Total <span class="sort-ind"></span></th>
               </tr>
             </thead>
@@ -1478,7 +1533,7 @@
         <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
           <div>
             <h2 class="text-base font-bold">Analitik per Produk & SKU</h2>
-            <p class="text-xs text-muted">Ringkasan kuantitas, transaksi unik, diskon, dan kontribusi omzet setiap SKU.</p>
+            <p class="text-xs text-muted">Ringkasan kuantitas, transaksi unik, dan kontribusi omzet setiap SKU.</p>
           </div>
           <div class="flex items-center gap-2 flex-wrap">
             <div class="relative">
@@ -1501,7 +1556,6 @@
                 <th class="py-3 px-3">Kategori</th>
                 <th class="py-3 px-3 text-center">Qty</th>
                 <th class="py-3 px-3 text-center">Invoice</th>
-                <th class="py-3 px-3 text-right">Diskon</th>
                 <th class="py-3 px-3 text-right">Total Omzet</th>
                 <th class="py-3 px-3 text-right">Porsi</th>
               </tr>
@@ -1535,7 +1589,7 @@
       </div>
       <div class="p-5 overflow-y-auto space-y-3" id="modalInvBody"></div>
       <div class="px-5 py-4 border-t border-slate-400/15 flex flex-wrap items-center justify-between gap-2">
-        <span id="modalInvDiscount" class="text-xs text-muted tabular-nums">Total Diskon: Rp 0</span>
+        <span id="modalInvDiscount" class="text-xs text-muted tabular-nums">Ringkasan Invoice</span>
         <div class="text-right">
           <span class="text-[11px] uppercase tracking-wider text-muted block">Total Tagihan</span>
           <span id="modalInvTotal" class="text-lg font-extrabold tabular-nums">Rp 0</span>
@@ -1567,9 +1621,14 @@
         </div>
         <div id="uploadStatus" class="hidden text-xs rounded-2xl px-3.5 py-2.5"></div>
         <div class="flex items-center justify-between gap-2 pt-1">
-          <button id="btnRestoreDefault" class="glass-pill rounded-full px-3.5 py-2 text-xs font-semibold cursor-pointer">
-            Kosongkan Data
-          </button>
+          <div class="flex items-center gap-2 flex-wrap">
+            <button id="btnArchiveAndReset" type="button" class="glass-pill active rounded-full px-3.5 py-2 text-xs font-semibold cursor-pointer">
+              Simpan Record &amp; Reset
+            </button>
+            <button id="btnRestoreDefault" class="glass-pill rounded-full px-3.5 py-2 text-xs font-semibold cursor-pointer">
+              Kosongkan Data
+            </button>
+          </div>
           <span class="text-[11px] text-muted">Diproses 100% di browser</span>
         </div>
       </div>
@@ -1602,6 +1661,37 @@
     </div>
   </div>
 
+  <!-- MODAL: Record / Arsip Bulanan (Unduh CSV & Hapus) -->
+  <div id="recordsModal" class="tp-overlay" aria-hidden="true">
+    <div class="glass-strong tp-sheet view-panel" role="dialog" aria-modal="true" aria-label="Record Bulanan">
+      <div class="tp-header">
+        <div>
+          <span class="tp-eyebrow">Arsip Penjualan</span>
+          <h3 class="tp-title">Record Bulanan</h3>
+        </div>
+        <div class="tp-header-actions">
+          <button id="btnCloseRecordsModal" type="button" class="glass-pill tp-close-btn" title="Tutup">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+      <div class="tp-body">
+        <div class="rec-save-bar">
+          <div style="font-size:12px;color:var(--text-secondary)">
+            Simpan transaksi aktif saat ini ke daftar record sebelum reset bulan baru.
+          </div>
+          <div class="rec-actions">
+            <button id="btnSaveArchiveNow" type="button" class="glass-pill active rec-btn">
+              <i data-lucide="bookmark-plus" class="w-3.5 h-3.5"></i>
+              <span>Simpan Bulan Ini</span>
+            </button>
+          </div>
+        </div>
+        <div id="recordsList" class="rec-list"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Container -->
   <div id="toastContainer" class="fixed bottom-5 right-5 z-[60] flex flex-col gap-2 pointer-events-none"></div>
 
@@ -1618,6 +1708,7 @@
     const state = {
       datasetName: INITIAL_DATASET_NAME,
       uploadEpoch: 0,
+      monthlyArchives: [], // [{ id, monthKey, label, fileName, savedAt, rowCount, revenue, records }]
       allRecords: [...INITIAL_RECORDS],
       selectedTargetDate: '',
       targets: {
@@ -1943,7 +2034,7 @@
 
       // Sync toggles visuals
       document.getElementById('trackHideZero').classList.toggle('on', f.hideZero);
-      document.getElementById('trackDiscountOnly').classList.toggle('on', f.discountOnly);
+      const tdTrack = document.getElementById('trackDiscountOnly'); if (tdTrack) tdTrack.classList.toggle('on', f.discountOnly);
       document.getElementById('trackCompare').classList.toggle('on', f.compareEnabled);
       document.getElementById('compareControls').classList.toggle('hidden', !f.compareEnabled);
       document.getElementById('compareHint').classList.toggle('hidden', f.compareEnabled);
@@ -2014,6 +2105,7 @@
     // =========================================================================
     const SALES_CACHE_KEY = 'salesglass_cache_v1';
     const SALES_TARGETS_KEY = 'salesglass_targets_v1';
+    const SALES_ARCHIVES_KEY = 'salesglass_archives_v1';
     const SALES_CLOUD_KEY = 'sales_data';
     let _salesSyncInFlight = false;
     let _salesSyncQueued = null;
@@ -2122,16 +2214,175 @@
     function persistSalesLocalCache(updatedAt) {
       try {
         localStorage.setItem(SALES_TARGETS_KEY, JSON.stringify(state.targets));
+        localStorage.setItem(SALES_ARCHIVES_KEY, JSON.stringify(state.monthlyArchives || []));
         localStorage.setItem(SALES_CACHE_KEY, JSON.stringify({
           data: {
             datasetName: state.datasetName,
             uploadEpoch: state.uploadEpoch,
             targets: state.targets,
+            archives: state.monthlyArchives,
             records: state.allRecords
           },
           updatedAt: updatedAt || new Date().toISOString()
         }));
       } catch (e) {}
+    }
+
+    function fmtMonthLabel(ym) {
+      if (!ym || ym.length < 7) return ym || 'Periode';
+      const names = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+      const m = parseInt(ym.slice(5, 7), 10) - 1;
+      return `${names[m] || ym.slice(5, 7)} ${ym.slice(0, 4)}`;
+    }
+
+    function mergeArchives(localArr, remoteArr) {
+      const map = new Map();
+      [...(Array.isArray(remoteArr) ? remoteArr : []), ...(Array.isArray(localArr) ? localArr : [])].forEach(a => {
+        if (!a || !a.id) return;
+        const prev = map.get(a.id);
+        if (!prev || (Number(a.savedAt) || 0) >= (Number(prev.savedAt) || 0)) {
+          map.set(a.id, a);
+        }
+      });
+      return [...map.values()].sort((a, b) => String(b.monthKey || '').localeCompare(String(a.monthKey || '')) || (Number(b.savedAt) || 0) - (Number(a.savedAt) || 0));
+    }
+
+    function updateRecordBadge() {
+      const b = document.getElementById('recordCountBadge');
+      if (b) b.textContent = String((state.monthlyArchives || []).length);
+    }
+
+    function downloadArchiveCsv(arch) {
+      if (!arch || !Array.isArray(arch.records) || !arch.records.length) {
+        showToast('Record ini kosong', 'error');
+        return;
+      }
+      const headers = ['Tanggal', 'No Invoice', 'ID Sales', 'Salesperson', 'Produk', 'SKU', 'Kategori', 'Harga Satuan', 'Qty', 'Total'];
+      const csvRows = [headers.join(',')];
+      arch.records.forEach(r => {
+        const vals = [r.dateLabel, r.inv, r.spId, r.spName, r.item, r.sku, r.cat, r.price, r.qty, r.amount]
+          .map(v => `"${String(v ?? '').replace(/"/g, '""')}"`);
+        csvRows.push(vals.join(','));
+      });
+      const blob = new Blob(['\uFEFF' + csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `record_sales_${arch.monthKey || 'arsip'}_${arch.records.length}_baris.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast(`Record ${arch.label} diunduh (${arch.records.length} baris)`, 'success');
+    }
+
+    function saveCurrentToArchive(silent) {
+      if (!state.allRecords.length) {
+        if (!silent) showToast('Tidak ada data transaksi aktif untuk disimpan ke record', 'error');
+        return false;
+      }
+      const dts = [...new Set(state.allRecords.map(r => r.date))].sort();
+      const monthKey = (dts[dts.length - 1] || new Date().toISOString()).slice(0, 7);
+      const rev = state.allRecords.reduce((s, r) => s + r.amount, 0);
+      const snap = {
+        id: `${monthKey}_${Date.now()}`,
+        monthKey,
+        label: fmtMonthLabel(monthKey),
+        fileName: state.datasetName || 'laporan',
+        savedAt: Date.now(),
+        rowCount: state.allRecords.length,
+        revenue: Math.round(rev),
+        records: state.allRecords.map(r => ({
+          date: r.date, dateLabel: r.dateLabel, inv: r.inv,
+          spId: r.spId, spName: r.spName, item: r.item, sku: r.sku,
+          cat: r.cat, price: r.price, qty: r.qty, amount: r.amount
+        }))
+      };
+      // Ganti record dengan monthKey sama hanya jika file sama; selain itu simpan sebagai entri baru di atas
+      state.monthlyArchives = [snap, ...(state.monthlyArchives || [])].slice(0, 12);
+      persistSalesLocalCache();
+      updateRecordBadge();
+      renderRecordsModal();
+      if (!silent) {
+        queueSalesSync({ replaceRecords: false, toastMsg: `Record ${snap.label} berhasil disimpan` });
+      }
+      return true;
+    }
+
+    function renderRecordsModal() {
+      const wrap = document.getElementById('recordsList');
+      if (!wrap) return;
+      updateRecordBadge();
+      const list = state.monthlyArchives || [];
+      if (!list.length) {
+        wrap.innerHTML = `<div class="tp-sub" style="text-align:center;padding:24px 8px">Belum ada record bulanan tersimpan. Klik <strong>Simpan Bulan Ini</strong> untuk mengarsipkan transaksi sebelum reset.</div>`;
+        return;
+      }
+      wrap.innerHTML = list.map(a => {
+        const dtStr = a.savedAt ? new Date(a.savedAt).toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+        return `
+          <div class="rec-card">
+            <div class="rec-info">
+              <div class="rec-month">${esc(a.label || a.monthKey)}</div>
+              <div class="rec-meta">${numFmt.format(a.rowCount || 0)} baris · <strong>${fmtRp(a.revenue || 0)}</strong></div>
+              <div class="rec-meta">${esc(a.fileName || '')}${dtStr ? ' · ' + dtStr : ''}</div>
+            </div>
+            <div class="rec-actions">
+              <button type="button" class="glass-pill rec-btn rec-dl-btn" data-arch-id="${esc(a.id)}">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                <span>Unduh CSV</span>
+              </button>
+              <button type="button" class="rec-btn rec-btn-del rec-del-btn" data-arch-id="${esc(a.id)}">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                <span>Hapus</span>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+      if (typeof lucide !== 'undefined' && lucide.createIcons) {
+        try { lucide.createIcons(); } catch (e) {}
+      }
+
+      wrap.querySelectorAll('.rec-dl-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const arch = (state.monthlyArchives || []).find(x => x.id === btn.dataset.archId);
+          downloadArchiveCsv(arch);
+        });
+      });
+
+      wrap.querySelectorAll('.rec-del-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (!btn.classList.contains('is-confirming')) {
+            btn.classList.add('is-confirming');
+            btn.innerHTML = '<span>Yakin?</span>';
+            setTimeout(() => {
+              if (btn.isConnected) {
+                btn.classList.remove('is-confirming');
+                btn.innerHTML = '<i data-lucide="trash-2" class="w-3.5 h-3.5"></i><span>Hapus</span>';
+                if (typeof lucide !== 'undefined' && lucide.createIcons) { try { lucide.createIcons(); } catch (e) {} }
+              }
+            }, 3000);
+            return;
+          }
+          const id = btn.dataset.archId;
+          state.monthlyArchives = (state.monthlyArchives || []).filter(x => x.id !== id);
+          persistSalesLocalCache();
+          renderRecordsModal();
+          queueSalesSync({ replaceRecords: false, toastMsg: 'Record berhasil dihapus' });
+        });
+      });
+    }
+
+    function openRecordsModal() {
+      renderRecordsModal();
+      const m = document.getElementById('recordsModal');
+      m.classList.add('open');
+      m.setAttribute('aria-hidden', 'false');
+    }
+
+    function closeRecordsModal() {
+      const m = document.getElementById('recordsModal');
+      m.classList.remove('open');
+      m.setAttribute('aria-hidden', 'true');
     }
 
     function updateTargetFabBadge() {
@@ -2447,10 +2698,10 @@
 
       document.getElementById('kpiUnits').textContent = `${numFmt.format(units)} unit`;
       document.getElementById('kpiDiscount').textContent = comparing
-        ? `Sebelumnya: ${numFmt.format(cmpUnits)} unit · Disc ${fmtCompactRp(cmpDisc)}`
-        : `Potongan ${fmtRp(disc)}`;
+        ? `Sebelumnya: ${numFmt.format(cmpUnits)} unit`
+        : 'Total unit terjual';
       document.getElementById('kpiUnitsDelta').innerHTML = comparing
-        ? `${deltaBadgeHtml(units, cmpUnits, ' unit')} ${deltaBadgeHtml(disc, cmpDisc, ' disc', true)}`
+        ? deltaBadgeHtml(units, cmpUnits, ' unit')
         : '';
     }
 
@@ -2731,7 +2982,6 @@
           </td>
           <td class="py-3 px-3 text-right whitespace-nowrap tabular-nums text-secondary">${fmtRp(r.price)}</td>
           <td class="py-3 px-3 text-center whitespace-nowrap tabular-nums font-semibold">${r.qty}</td>
-          <td class="py-3 px-3 text-right whitespace-nowrap tabular-nums ${r.disc > 0 ? 'text-rose-500 font-semibold' : 'text-muted'}">${r.disc > 0 ? '-' + fmtRp(r.disc) : '—'}</td>
           <td class="py-3 px-3 text-right whitespace-nowrap tabular-nums font-bold ${r.amount === 0 ? 'text-muted' : ''}">${fmtRp(r.amount)}</td>
         </tr>`;
       }).join('');
@@ -2992,7 +3242,6 @@
             ${comparing ? `<div class="mt-0.5">${deltaBadgeHtml(p.qty, cmpP.qty)}</div>` : ''}
           </td>
           <td class="py-3 px-3 text-center tabular-nums text-secondary">${p.invs.size}</td>
-          <td class="py-3 px-3 text-right tabular-nums ${p.disc > 0 ? 'text-rose-500 font-semibold' : 'text-muted'}">${p.disc > 0 ? '-' + fmtRp(p.disc) : '—'}</td>
           <td class="py-3 px-3 text-right tabular-nums font-bold">
             <div>${fmtRp(p.amt)}</div>
             ${comparing ? `<div class="mt-0.5">${deltaBadgeHtml(p.amt, cmpP.amt)}</div>` : ''}
@@ -3014,7 +3263,7 @@
 
       document.getElementById('modalInvTitle').textContent = `Invoice #${invNo}`;
       document.getElementById('modalInvMeta').textContent = `${first.dateLabel} · ${first.spName} (${first.spId}) · ${items.length} item`;
-      document.getElementById('modalInvDiscount').textContent = `Total Diskon: ${fmtRp(totalDisc)}`;
+      document.getElementById('modalInvDiscount').textContent = `${items.reduce((s, r) => s + r.qty, 0)} unit`;
       document.getElementById('modalInvTotal').textContent = fmtRp(totalAmt);
 
       document.getElementById('modalInvBody').innerHTML = items.map(r => `
@@ -3022,7 +3271,7 @@
           <div class="min-w-0">
             <div class="font-semibold text-sm">${esc(r.item)}</div>
             <div class="text-[11px] font-mono text-muted mt-0.5">${esc(r.sku)} · ${esc(r.cat)}</div>
-            <div class="text-[11px] text-muted mt-1 tabular-nums">${r.qty} × ${fmtRp(r.price)}${r.disc > 0 ? ` · <span class="text-rose-500 font-semibold">Diskon ${fmtRp(r.disc)}</span>` : ''}</div>
+            <div class="text-[11px] text-muted mt-1 tabular-nums">${r.qty} × ${fmtRp(r.price)}</div>
           </div>
           <div class="font-bold text-sm tabular-nums whitespace-nowrap ${r.amount === 0 ? 'text-muted' : ''}">${fmtRp(r.amount)}</div>
         </div>
@@ -3148,10 +3397,10 @@
     function exportFilteredCsv() {
       const rows = state.filteredRecords;
       if (!rows.length) { showToast('Tidak ada data untuk diekspor', 'error'); return; }
-      const headers = ['Tanggal', 'No Invoice', 'ID Sales', 'Salesperson', 'Produk', 'SKU', 'Kategori', 'Harga Satuan', 'Qty', 'Diskon', 'Total'];
+      const headers = ['Tanggal', 'No Invoice', 'ID Sales', 'Salesperson', 'Produk', 'SKU', 'Kategori', 'Harga Satuan', 'Qty', 'Total'];
       const csvRows = [headers.join(',')];
       rows.forEach(r => {
-        const vals = [r.dateLabel, r.inv, r.spId, r.spName, r.item, r.sku, r.cat, r.price, r.qty, r.disc, r.amount]
+        const vals = [r.dateLabel, r.inv, r.spId, r.spName, r.item, r.sku, r.cat, r.price, r.qty, r.amount]
           .map(v => `"${String(v ?? '').replace(/"/g, '""')}"`);
         csvRows.push(vals.join(','));
       });
@@ -3259,6 +3508,10 @@
             if (rData.targets) {
               state.targets = mergeTargets(state.targets, rData.targets);
             }
+            if (Array.isArray(rData.archives)) {
+              state.monthlyArchives = mergeArchives(state.monthlyArchives, rData.archives);
+              updateRecordBadge();
+            }
             const rEpoch = Number(rData.uploadEpoch) || 0;
             if (!job.replaceRecords && rEpoch > state.uploadEpoch && Array.isArray(rData.records) && rData.records.length) {
               state.allRecords = rData.records.map(r => Object.assign({}, r, { cat: categorize(r.item, r.sku) }));
@@ -3276,6 +3529,7 @@
           datasetName: state.datasetName,
           uploadEpoch: state.uploadEpoch,
           targets: state.targets,
+          archives: state.monthlyArchives || [],
           records: state.allRecords
         };
         const res = await window.OPS_SYNC.save(SALES_CLOUD_KEY, payload);
@@ -3362,7 +3616,8 @@
       document.getElementById('toggleHideZero').addEventListener('click', () => {
         state.filters.hideZero = !state.filters.hideZero; state.page = 1; applyFilters();
       });
-      document.getElementById('toggleDiscountOnly').addEventListener('click', () => {
+      const btnTd = document.getElementById('toggleDiscountOnly');
+      if (btnTd) btnTd.addEventListener('click', () => {
         state.filters.discountOnly = !state.filters.discountOnly; state.page = 1; applyFilters();
       });
 
@@ -3511,6 +3766,28 @@
       });
 
       // Floating Target FAB & Pop-up
+      document.getElementById('btnOpenRecords').addEventListener('click', openRecordsModal);
+      document.getElementById('btnCloseRecordsModal').addEventListener('click', closeRecordsModal);
+      document.getElementById('recordsModal').addEventListener('click', (e) => {
+        if (e.target.id === 'recordsModal') closeRecordsModal();
+      });
+      document.getElementById('btnSaveArchiveNow').addEventListener('click', () => saveCurrentToArchive(false));
+      document.getElementById('btnArchiveAndReset').addEventListener('click', () => {
+        const archived = saveCurrentToArchive(true);
+        if (!archived) return;
+        state.allRecords = [];
+        state.datasetName = INITIAL_DATASET_NAME;
+        state.productCatFilter = 'ALL';
+        state.productSearch = '';
+        const pInput = document.getElementById('productSearchInput');
+        if (pInput) pInput.value = '';
+        state.uploadEpoch = Date.now();
+        resetFilters();
+        closeUploadModal();
+        persistSalesLocalCache();
+        queueSalesSync({ replaceRecords: true, toastMsg: 'Record tersimpan & transaksi di-reset untuk bulan baru' });
+      });
+
       document.getElementById('btnTargetFab').addEventListener('click', openTargetPopup);
       document.getElementById('btnCloseTargetPopup').addEventListener('click', closeTargetPopup);
       document.getElementById('targetPopupModal').addEventListener('click', (e) => {
@@ -3542,6 +3819,10 @@
         if (!data) return false;
         if (data.targets) {
           state.targets = mergeTargets(state.targets, data.targets);
+        }
+        if (Array.isArray(data.archives)) {
+          state.monthlyArchives = mergeArchives(state.monthlyArchives, data.archives);
+          updateRecordBadge();
         }
         if (Number(data.uploadEpoch)) {
           state.uploadEpoch = Math.max(state.uploadEpoch, Number(data.uploadEpoch));
@@ -3592,6 +3873,11 @@
         const savedTargets = localStorage.getItem(SALES_TARGETS_KEY);
         if (savedTargets) state.targets = normalizeTargets(JSON.parse(savedTargets));
       } catch (e) {}
+      try {
+        const savedArch = localStorage.getItem(SALES_ARCHIVES_KEY);
+        if (savedArch) state.monthlyArchives = mergeArchives(JSON.parse(savedArch), []);
+      } catch (e) {}
+      updateRecordBadge();
       try {
         const cachedRaw = localStorage.getItem(SALES_CACHE_KEY);
         if (cachedRaw) {
